@@ -999,12 +999,22 @@
       var bd = packBreakdown(p);
       var derived = document.createElement('div');
       derived.className = 'stock-derived';
-      derived.textContent = 'المتبقي: ' + breakdownText(bd);
+      if (!bd) {
+        derived.textContent = 'المتبقي: مش متسجل';
+      } else {
+        derived.textContent = 'المتبقي: ' + bd.units + ' وحدة';
+      }
+      if (bd && bd.split && bd.units >= 0) {
+        var bdLine = document.createElement('div');
+        bdLine.className = 'stock-breakdown';
+        bdLine.textContent = bd.cartons + ' كرتونة · ' + bd.boxes + ' علبة · ' + bd.singles + ' وحدة';
+        derived.appendChild(bdLine);
+      }
       if (bd && bd.units > 0) totalUnits += bd.units;
 
       var fields = document.createElement('div');
       fields.className = 'stock-fields';
-      [['stock', 'العدد']].forEach(function (pair) {
+      [['stock', 'العدد بالوحدات']].forEach(function (pair) {
         var key = pair[0];
         var wrap = document.createElement('label');
         wrap.className = 'stock-field';
