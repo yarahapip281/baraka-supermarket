@@ -564,7 +564,11 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 
 /* زرار المستخدمين جنب التلت نقاط على نفس السطر */
 #btnUsersTop{left:auto;right:8px;top:8px;font-size:18px;line-height:1}
+#btnLogoutTop{left:auto;right:56px;top:8px;width:52px;font-size:13.5px;font-weight:700}
+.topbar .brand{padding:0 108px}
 @media (max-width:380px){
-  #btnUsersTop{width:38px;height:38px}
   .topbar-menu{width:38px;height:38px}
+  #btnLogoutTop{right:52px;width:50px;font-size:12.5px}
+  .topbar .brand{padding:0 100px}
+  .brand-name{font-size:21px}
 }
