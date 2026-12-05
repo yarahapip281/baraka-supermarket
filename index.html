@@ -10,7 +10,7 @@
 <meta name="description" content="كاشير سوبر ماركت البركة — بيع، أصناف، تالف ومسترجع، ومبيعات يومية">
 <title>سوبر ماركت البركة</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6b3d'/%3E%3Ctext x='32' y='44' font-size='34' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D8%A8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261205ae">
+<link rel="stylesheet" href="styles.css?v=20261205af">
 </head>
 <body>
 
@@ -25,6 +25,7 @@
   <button class="nav-item" type="button" data-view="stock" role="menuitem">المخزون</button>
   <button class="nav-item" type="button" data-view="damaged" role="menuitem">تالف</button>
   <button class="nav-item" type="button" data-view="reports" role="menuitem">المبيعات</button>
+  <button class="nav-item" type="button" data-view="users" id="navUsers" role="menuitem">المستخدمين</button>
   <button class="nav-item" type="button" id="navChangePin" role="menuitem">تغيير الباسورد</button>
 </div>
 </header>
@@ -372,6 +373,23 @@
     </div>
   </section>
 
+  <!-- ============ شاشة المستخدمين ============ -->
+  <section id="view-users" class="view" hidden>
+    <h2 class="view-title">المستخدمين</h2>
+    <p class="hint">كل تليفون بيدخل بحسابه. اعمل حساب لكل واحد هنا، وهو يدخل بيوزره وباسوره على تليفونه.</p>
+    <ul id="usersList" class="users-list"></ul>
+    <form id="userForm" class="users-form">
+      <label class="field"><span>اسمه</span><input id="uName" type="text" autocomplete="off" placeholder="مثال: محمد الكاشير"></label>
+      <label class="field"><span>اليوزر (حروف إنجليزي وأرقام)</span><input id="uUser" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="mohamed"></label>
+      <label class="field"><span>الباسورد (6 على الأقل)</span><input id="uPass" type="password" autocomplete="new-password" placeholder="••••••"></label>
+      <p class="pin-err" id="uErr" hidden></p>
+      <button class="btn primary" id="uAdd" type="submit">ضيف الحساب</button>
+    </form>
+    <div class="users-foot">
+      <button class="btn ghost" id="btnLogout" type="button">تسجيل الخروج</button>
+    </div>
+  </section>
+
 </main>
 
 <nav class="tabbar" id="tabbar">
@@ -396,6 +414,38 @@
     <span>المبيعات</span>
   </button>
 </nav>
+
+<div id="authScreen" class="auth-screen" hidden>
+  <div class="auth-card">
+    <div class="auth-brand">البركة</div>
+    <div class="auth-sub">مستلزمات سوبر ماركت</div>
+
+    <form id="loginForm" class="auth-form" autocomplete="on">
+      <label class="field">
+        <span>اليوزر</span>
+        <input id="loginUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="مثال: osama">
+      </label>
+      <label class="field">
+        <span>الباسورد</span>
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••">
+      </label>
+      <p class="pin-err" id="loginErr" hidden></p>
+      <button class="btn primary auth-btn" id="loginBtn" type="submit">دخول</button>
+    </form>
+
+    <button class="auth-link" id="showRegister" type="button">أول مرة؟ اعمل حساب صاحب المحل</button>
+
+    <form id="registerForm" class="auth-form" hidden>
+      <label class="field"><span>اسمك</span><input id="regName" type="text" autocomplete="name" placeholder="مثال: أسامة"></label>
+      <label class="field"><span>اليوزر (حروف إنجليزي وأرقام)</span><input id="regUser" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="osama"></label>
+      <label class="field"><span>الباسورد (6 على الأقل)</span><input id="regPass" type="password" autocomplete="new-password" placeholder="••••••"></label>
+      <label class="field"><span>تاني الباسورد</span><input id="regPass2" type="password" autocomplete="new-password" placeholder="••••••"></label>
+      <p class="pin-err" id="regErr" hidden></p>
+      <button class="btn primary auth-btn" id="regBtn" type="submit">اعمل الحساب وادخل</button>
+      <button class="btn ghost auth-btn" id="backLogin" type="button">رجوع للدخول</button>
+    </form>
+  </div>
+</div>
 
 <div id="toast" class="toast" hidden></div>
 
@@ -483,8 +533,9 @@
 <script src="zxing.min.js"></script>
 <script src="zxing-browser.min.js"></script>
 <script src="db.js"></script>
+<script src="auth.js?v=20261205af"></script>
 <script src="supabase-config.js"></script>
 <script src="sync.js"></script>
-<script src="app.js?v=20261205ae"></script>
+<script src="app.js?v=20261205af"></script>
 </body>
 </html>
