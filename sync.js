@@ -25,6 +25,7 @@
   var ENTITIES = ['products', 'sales', 'damaged'];
   var authToken = null;   /* توكن الحساب اللي داخل — بيتجدد لوحده */
   var POLL_MS = 10000;
+  var OVERLAP_MS = 15 * 60 * 1000;
   var pollTimer = null;
 
   function el(id) { return document.getElementById(id); }
@@ -119,8 +120,9 @@
           });
       },
       pull: function (since) {
-        if (!navigator.onLine) return Promise.resolve({ changes: [], serverTime: Date.now() });
-        var from = since || 0;
+        if (!navigator.onLine) return Promise.resolve({ changes: [], serverTime: since || 0 });
+        /* بنرجع نقرا شوية لورا عشان فروق ساعات الموبايلات */
+        var from = Math.max(0, (since || 0) - OVERLAP_MS);
         return Promise.all(ENTITIES.map(function (e) { return pullEntity(e, from); }))
           .then(function (results) {
             var changes = [];
@@ -129,7 +131,8 @@
               changes = changes.concat(r.changes);
               if (r.maxTs > maxTs) maxTs = r.maxTs;
             });
-            return { changes: changes, serverTime: Math.max(Date.now(), maxTs + 1) };
+            /* المؤشر بيتحرك بس على آخر صف جاي من السيرفر، ومش بيتحرك لو مفيش صفوف */
+            return { changes: changes, serverTime: maxTs > 0 ? (maxTs + 1) : (since || 0) };
           });
       },
       status: function () {
@@ -164,12 +167,24 @@
     return refreshToken().then(function () { return DB.sync(); }).catch(function () {});
   }
 
+  /* قراية كاملة مرة واحدة كل ما التطبيق يفتح، عشان أي جهاز فاتته حاجة يلحق نفسه */
+  function reconcileAll() {
+    return Promise.all(ENTITIES.map(function (e) { return pullEntity(e, 0); }))
+      .then(function (results) {
+        var changes = [];
+        results.forEach(function (r) { changes = changes.concat(r.changes || []); });
+        if (changes.length) DB.applyRemote(changes);
+      })
+      .catch(function () {});
+  }
+
   function start() {
     DB.setRemote(makeAdapter());
     setNote('متزامن مع باقي الموبايلات');
-    refreshToken().then(syncNow);
+    refreshToken().then(reconcileAll).then(syncNow).catch(syncNow);
     startPolling();
-    window.addEventListener('online', function () { syncNow(); });
+    /* أول ما النت يرجع: نرفع اللي مستني ونقرا كل حاجة من جديد فورًا */
+    window.addEventListener('online', function () { refreshToken().then(reconcileAll).then(syncNow).catch(syncNow); });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') syncNow();
     });
