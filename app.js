@@ -1839,8 +1839,18 @@ function renderDamagedList() {
         ul.appendChild(row);
       });
 
+      var printFoot = document.createElement('div');
+      printFoot.className = 'rep-print';
+      var pbtn = document.createElement('button');
+      pbtn.type = 'button';
+      pbtn.className = 'mini-btn';
+      pbtn.setAttribute('aria-label', 'طباعة الفاتورة');
+      pbtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"/><path d="M7 14h10v6H7z"/></svg>';
+      pbtn.addEventListener('click', function () { printSale(s); });
+      printFoot.appendChild(pbtn);
       li.appendChild(head);
       li.appendChild(ul);
+      li.appendChild(printFoot);
       list.appendChild(li);
     });
 
@@ -1848,6 +1858,102 @@ function renderDamagedList() {
     renderMonth();
   }
 
+
+  /* ===== طباعة الفاتورة ===== */
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+
+  function printDateText(ts) {
+    var d = new Date(ts);
+    var days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? 'م' : 'ص';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    function two(x) { return (x < 10 ? '0' : '') + x; }
+    return days[d.getDay()] + '، ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear() + ' — ' + h12 + ':' + two(m) + ' ' + ap;
+  }
+
+  function daySalesAsc(day) {
+    return sales.filter(function (s) { return (s.day || dayKey(s.ts)) === day; })
+      .sort(function (x, y) { return x.ts - y.ts; });
+  }
+
+  function buildPrintDoc(opts) {
+    var area = $('printArea');
+    if (!area) return;
+    var rows = (opts.lines || []).map(function (l) {
+      return '<tr><td>' + esc(l.name) + '</td><td>' + esc(l.qty) + '</td><td>' + money(l.price) + '</td><td>' + money(l.total) + '</td></tr>';
+    }).join('');
+    area.innerHTML =
+      '<div class="pr-head"><div class="pr-shop">سوبر ماركت البركة</div><div class="pr-kind">فاتورة</div></div>' +
+      '<div class="pr-meta"><span>' + esc(opts.dateText) + '</span><span>فاتورة رقم ' + esc(String(opts.number)) + '</span></div>' +
+      '<table class="pr-table"><thead><tr><th>الصنف</th><th>العدد</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="pr-total"><span>الإجمالي</span><span>' + money(opts.total) + '</span></div>' +
+      (opts.payment ? '<div class="pr-meta"><span>الدفع</span><span>' + esc(opts.payment) + '</span></div>' : '') +
+      '<div class="pr-foot">شكراً لتعاملكم معانا</div>';
+  }
+
+  function doPrint() {
+    var area = $('printArea');
+    if (!area || !area.innerHTML) { toast('مفيش حاجة تتطبع'); return; }
+    setTimeout(function () { window.print(); }, 80);
+  }
+
+  function printCart() {
+    if (!cart.length) { toast('العربة فاضية'); return; }
+    var day = dayKey(Date.now());
+    var lines = cart.map(function (l) {
+      var total = lineTotal(l);
+      var qty = Number(l.qty) || 0;
+      return {
+        name: l.name,
+        qty: qty + ' ' + (l.unitLabel || 'وحدة'),
+        price: qty > 0 ? Math.round(total / qty * 100) / 100 : total,
+        total: total
+      };
+    });
+    buildPrintDoc({
+      lines: lines,
+      total: cartTotal(),
+      dateText: printDateText(Date.now()),
+      number: daySalesAsc(day).length + 1,
+      payment: ''
+    });
+    doPrint();
+  }
+
+  function printSale(s) {
+    if (!s) return;
+    var day = s.day || dayKey(s.ts);
+    var list = daySalesAsc(day);
+    var num = 0;
+    for (var i = 0; i < list.length; i++) { if (list[i].id === s.id) num = i + 1; }
+    var lines = (s.items || []).map(function (it) {
+      var packs = Number(it.packCount) > 0 ? Number(it.packCount) : (Number(it.qty) || 0);
+      var units = Number(it.qty) || packs;
+      var total = (it.lvlPrice != null && Number(it.packCount) > 0)
+        ? Number(it.lvlPrice) * Number(it.packCount)
+        : (Number(it.price) || 0) * units;
+      return {
+        name: it.name,
+        qty: packs + ' ' + (it.packUnit || 'وحدة'),
+        price: packs > 0 ? Math.round(total / packs * 100) / 100 : total,
+        total: Math.round(total * 100) / 100
+      };
+    });
+    buildPrintDoc({
+      lines: lines,
+      total: Number(s.total) || 0,
+      dateText: printDateText(s.ts || Date.now()),
+      number: num || 1,
+      payment: payLabel(s.payment)
+    });
+    doPrint();
+  }
 
   /* ===== قفل الشفت لوحده الساعة 12 بالليل ===== */
   var shiftDay = dayKey(Date.now());
@@ -2020,6 +2126,7 @@ function renderDamagedList() {
       $('repMonth').addEventListener('change', renderMonth);
       $('repMonth').addEventListener('input', renderMonth);
     }
+    if ($('printBtn')) $('printBtn').addEventListener('click', printCart);
     if ($('outSave')) $('outSave').addEventListener('click', saveOut);
     if ($('outToggle')) $('outToggle').addEventListener('click', function () {
       var f = $('outForm');
