@@ -132,13 +132,14 @@
     if (name === 'stock') renderStockList();
     if (name === 'damaged') renderDamagedList();
     if (name === 'reports') renderReports();
-    if (name === 'sale') $('saleName').focus();
+    if (name === 'sale') { renderOutList(); $('saleName').focus(); }
     closeMenu();
     window.scrollTo(0, 0);
   }
 
   function renderAll() {
     renderCart();
+    renderOutList();
     renderProductList();
     renderStockList();
     renderDamagedList();
@@ -425,6 +426,69 @@
     $('cartEmpty').hidden = cart.length > 0;
     $('cartTotal').textContent = money(cartTotal());
     $('sellBtn').disabled = cart.length === 0;
+  }
+
+  /* ===== فلوس خارجة من المحل ===== */
+  var OUT_KIND = 'خرج';
+  function isOut(r) { return !!r && r.kind === OUT_KIND; }
+
+  function renderOutList() {
+    var list = $('outList');
+    if (!list) return;
+    list.textContent = '';
+    var day = dayKey(Date.now());
+    var rows = damaged.filter(function (r) { return isOut(r) && (r.day || dayKey(r.ts)) === day; })
+      .sort(function (x, y) { return y.ts - x.ts; });
+    var total = 0;
+    rows.forEach(function (r) {
+      total += Number(r.price) || 0;
+      var li = document.createElement('li');
+      li.className = 'out-row';
+      var txt = document.createElement('div');
+      txt.className = 'out-txt';
+      txt.textContent = money(Number(r.price) || 0) + (r.name ? ' — ' + r.name : '');
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del-btn';
+      del.setAttribute('aria-label', 'مسح');
+      del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg>';
+      del.addEventListener('click', function () {
+        DB.damaged.remove(r.id).then(refreshAndRender).catch(storageProblem);
+      });
+      li.appendChild(txt); li.appendChild(del);
+      list.appendChild(li);
+    });
+    var sumEl = $('outDayTotal');
+    if (sumEl) sumEl.textContent = rows.length ? 'خرج النهاردة: ' + money(Math.round(total * 100) / 100) : '';
+  }
+
+  function saveOut() {
+    var amount = numOrNull($('outAmount').value);
+    var reason = String($('outReason').value || '').trim();
+    var err = $('outErr');
+    if (amount == null || amount <= 0) {
+      if (err) { err.textContent = 'اكتب مبلغ صح'; err.hidden = false; }
+      $('outAmount').focus();
+      return;
+    }
+    if (err) err.hidden = true;
+    var rec = {
+      ts: Date.now(),
+      day: dayKey(Date.now()),
+      kind: OUT_KIND,
+      name: reason || 'خرج فلوس',
+      qty: 1,
+      price: amount,
+      wholesale: null,
+      note: reason
+    };
+    DB.damaged.save(rec).then(function () {
+      $('outAmount').value = '';
+      $('outReason').value = '';
+      return refreshAndRender();
+    }).then(function () {
+      toast('اتسجل خروج ' + money(amount) + (reason ? ' — ' + reason : ''));
+    }).catch(storageProblem);
   }
 
   /* ===== اختيار الوحدة والعدد قبل الإضافة ===== */
@@ -1533,7 +1597,7 @@
 function renderDamagedList() {
     var list = $('damagedList');
     list.textContent = '';
-    var sorted = damaged.slice().sort(function (a, b) { return b.ts - a.ts; });
+    var sorted = damaged.filter(function (r) { return !isOut(r); }).sort(function (a, b) { return b.ts - a.ts; });
     $('damagedEmpty').hidden = sorted.length > 0;
     var lastDay = null;
 
@@ -1654,8 +1718,16 @@ function renderDamagedList() {
     return Math.round(Number(r.price) * (Number(r.qty) || 0) * 100) / 100;
   }
 
+  /* فلوس خارجة من المحل: مسجلة في نفس الجدول بنوع لوحده عشان تتزامن زي الباقي */
+  function outDay(day) {
+    var rows = damaged.filter(function (r) { return isOut(r) && (r.day || dayKey(r.ts)) === day; });
+    var value = 0;
+    rows.forEach(function (r) { value += Number(r.price) || 0; });
+    return { rows: rows, value: Math.round(value * 100) / 100 };
+  }
+
   function damageDay(day) {
-    var rows = damaged.filter(function (r) { return (r.day || dayKey(r.ts)) === day; });
+    var rows = damaged.filter(function (r) { return !isOut(r) && (r.day || dayKey(r.ts)) === day; });
     var value = 0, unknown = 0, qty = 0;
     rows.forEach(function (r) {
       var v = damageValue(r);
@@ -1698,6 +1770,10 @@ function renderDamagedList() {
       profit: Math.round((sum.profit - dmg.value) * 100) / 100,
       unknown: sum.unknown
     });
+
+    var out = outDay(day);
+    if ($('repDayOut')) $('repDayOut').textContent = money(out.value);
+    if ($('repDayDrawer')) $('repDayDrawer').textContent = money(Math.round((sum.cash - out.value) * 100) / 100);
 
     var list = $('repSalesList');
     list.textContent = '';
@@ -1761,6 +1837,8 @@ function renderDamagedList() {
       ['عدد الفواتير', String(sum.count)],
       ['نقدي', money(sum.cash)],
       ['فودافون كاش', money(sum.vodafone)],
+      ['خرج فلوس', money(outDay(day).value)],
+      ['الكاش في الدرج', money(Math.round((sum.cash - outDay(day).value) * 100) / 100)],
       ['المكسب', profitText({ profit: Math.round((sum.profit - dmg.value) * 100) / 100, unknown: sum.unknown })]
     ];
     var tbl = document.createElement('div');
@@ -1908,6 +1986,14 @@ function renderDamagedList() {
       $('repDate').value = dayKey(Date.now());
       $('repDate').addEventListener('change', renderReports);
     }
+    if ($('outSave')) $('outSave').addEventListener('click', saveOut);
+    if ($('outToggle')) $('outToggle').addEventListener('click', function () {
+      var f = $('outForm');
+      if (!f) return;
+      f.hidden = !f.hidden;
+      this.setAttribute('aria-expanded', f.hidden ? 'false' : 'true');
+      if (!f.hidden) $('outAmount').focus();
+    });
     if ($('shiftClosedOk')) $('shiftClosedOk').addEventListener('click', function () { $('shiftClosedModal').hidden = true; });
     $('pinOk').addEventListener('click', submitPin);
     $('pinCancel').addEventListener('click', closePinGate);
