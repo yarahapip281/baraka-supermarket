@@ -10,7 +10,7 @@
 <meta name="description" content="كاشير سوبر ماركت البركة — بيع، أصناف، تالف ومسترجع، ومبيعات يومية">
 <title>سوبر ماركت البركة</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6b3d'/%3E%3Ctext x='32' y='44' font-size='34' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D8%A8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261205d">
+<link rel="stylesheet" href="styles.css?v=20261205e">
 </head>
 <body>
 
@@ -19,8 +19,16 @@
     <span class="brand-name">البركة</span>
     <span class="brand-sub">مستلزمات سوبر ماركت</span>
   </div>
-  <button id="pinChangeBtn" class="pin-gear" type="button" hidden>تغيير الباسورد</button>
+  <button id="menuBtn" class="topbar-menu" type="button" aria-label="القائمة" aria-haspopup="true" aria-expanded="false">⋮</button>
 </header>
+
+<div id="navMenu" class="nav-menu" hidden role="menu">
+  <button class="nav-item" type="button" data-view="products" role="menuitem">الأصناف</button>
+  <button class="nav-item" type="button" data-view="stock" role="menuitem">المخزون</button>
+  <button class="nav-item" type="button" data-view="damaged" role="menuitem">تالف</button>
+  <button class="nav-item" type="button" data-view="reports" role="menuitem">المبيعات</button>
+  <button class="nav-item" type="button" id="navChangePin" role="menuitem">تغيير الباسورد</button>
+</div>
 
 <main>
 
@@ -285,25 +293,16 @@
   <div class="modal-card">
     <h3 class="modal-title" id="pinTitle">الباسورد</h3>
     <p class="modal-sub" id="pinSub">اكتب الباسورد بتاع الشغل.</p>
-    <label class="field" id="pinOldWrap" hidden>
-      <span>الباسورد الحالي</span>
-      <input id="pinOld" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="••••">
+        <label class="field" id="pinNewWrap">
+      <span id="pinNewLabel">الباسورد (5 أرقام)</span>
+      <input id="pinNew" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="•••••">
     </label>
-    <label class="field" id="pinNewWrap">
-      <span id="pinNewLabel">الباسورد (4 أرقام)</span>
-      <input id="pinNew" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="••••">
-    </label>
-    <label class="field" id="pinConfirmWrap">
-      <span>تأكيد الباسورد</span>
-      <input id="pinConfirm" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="••••">
-    </label>
-    <p class="pin-err" id="pinErr" hidden></p>
+        <p class="pin-err" id="pinErr" hidden></p>
     <div class="pay-actions">
       <button class="btn primary" id="pinOk" type="button">دخول</button>
       <button class="btn ghost" id="pinCancel" type="button">إلغاء</button>
     </div>
-    <button class="pin-forgot" id="pinForgot" type="button">نسيت الباسورد؟</button>
-  </div>
+      </div>
 </div>
 
 <!-- اختيار طريقة الدفع بعد البيع -->
@@ -355,6 +354,6 @@
 <script src="db.js"></script>
 <script src="supabase-config.js"></script>
 <script src="sync.js"></script>
-<script src="app.js?v=20261205d"></script>
+<script src="app.js?v=20261205e"></script>
 </body>
 </html>
