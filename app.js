@@ -652,15 +652,71 @@
       renderCart();
       return moveStock(sale.items, -1).then(function () {
         return refreshAndRender().then(function () {
-          toast('تم البيع — الإجمالي ' + money(total), 'تراجع', function () {
-            DB.sales.remove(saved.id).then(function () {
-              return moveStock(sale.items, 1);
-            }).then(refreshAndRender).then(function () {
-              toast('اتلغت الفاتورة');
-            });
-          });
+          showReceipt(saved);
         });
       });
+    }).catch(storageProblem);
+  }
+
+  /* ===== فاتورة البيع: بتظهر بعد تحديد الدفع، وتحتها طباعة ===== */
+  var lastSale = null;
+
+  function saleLineRows(s) {
+    return (s.items || []).map(function (it) {
+      var packs = Number(it.packCount) > 0 ? Number(it.packCount) : (Number(it.qty) || 0);
+      var units = Number(it.qty) || packs;
+      var total = (it.lvlPrice != null && Number(it.packCount) > 0)
+        ? Number(it.lvlPrice) * Number(it.packCount)
+        : (Number(it.price) || 0) * units;
+      return {
+        name: it.name,
+        qty: packs + ' ' + (it.packUnit || 'وحدة'),
+        price: packs > 0 ? Math.round(total / packs * 100) / 100 : total,
+        total: Math.round(total * 100) / 100
+      };
+    });
+  }
+
+  function saleNumber(s) {
+    var list = daySalesAsc(s.day || dayKey(s.ts));
+    for (var i = 0; i < list.length; i++) { if (list[i].id === s.id) return i + 1; }
+    return 1;
+  }
+
+  function showReceipt(s) {
+    if (!$('receiptModal') || !$('receiptBody')) return;
+    lastSale = s;
+    var rows = saleLineRows(s).map(function (l) {
+      return '<li class="rc-row"><span class="rc-name">' + esc(l.name) + '</span>' +
+        '<span class="rc-qty">' + esc(l.qty) + '</span>' +
+        '<span class="rc-price">' + money(l.price) + '</span>' +
+        '<span class="rc-total">' + money(l.total) + '</span></li>';
+    }).join('');
+    $('receiptBody').innerHTML =
+      '<div class="rc-shop">سوبر ماركت البركة</div>' +
+      '<div class="rc-kind">فاتورة</div>' +
+      '<div class="rc-meta"><span>' + esc(printDateText(s.ts)) + '</span><span>#' + esc(String(saleNumber(s))) + '</span></div>' +
+      '<ul class="rc-list">' + rows + '</ul>' +
+      '<div class="rc-sum"><span>الإجمالي</span><strong>' + money(s.total) + '</strong></div>' +
+      '<div class="rc-pay">الدفع: ' + esc(payLabel(s.payment)) + '</div>';
+    $('receiptModal').hidden = false;
+  }
+
+  function closeReceipt() {
+    if ($('receiptModal')) $('receiptModal').hidden = true;
+  }
+
+  function undoLastSale() {
+    var s = lastSale;
+    if (!s) { closeReceipt(); return; }
+    DB.sales.remove(s.id).then(function () {
+      return moveStock(s.items, 1);
+    }).then(function () {
+      lastSale = null;
+      closeReceipt();
+      return refreshAndRender();
+    }).then(function () {
+      toast('اتلغت الفاتورة');
     }).catch(storageProblem);
   }
 
@@ -1932,21 +1988,8 @@ function renderDamagedList() {
     var list = daySalesAsc(day);
     var num = 0;
     for (var i = 0; i < list.length; i++) { if (list[i].id === s.id) num = i + 1; }
-    var lines = (s.items || []).map(function (it) {
-      var packs = Number(it.packCount) > 0 ? Number(it.packCount) : (Number(it.qty) || 0);
-      var units = Number(it.qty) || packs;
-      var total = (it.lvlPrice != null && Number(it.packCount) > 0)
-        ? Number(it.lvlPrice) * Number(it.packCount)
-        : (Number(it.price) || 0) * units;
-      return {
-        name: it.name,
-        qty: packs + ' ' + (it.packUnit || 'وحدة'),
-        price: packs > 0 ? Math.round(total / packs * 100) / 100 : total,
-        total: Math.round(total * 100) / 100
-      };
-    });
     buildPrintDoc({
-      lines: lines,
+      lines: saleLineRows(s),
       total: Number(s.total) || 0,
       dateText: printDateText(s.ts || Date.now()),
       number: num || 1,
@@ -2127,6 +2170,9 @@ function renderDamagedList() {
       $('repMonth').addEventListener('input', renderMonth);
     }
     if ($('printBtn')) $('printBtn').addEventListener('click', printCart);
+    if ($('receiptPrint')) $('receiptPrint').addEventListener('click', function () { if (lastSale) printSale(lastSale); });
+    if ($('receiptClose')) $('receiptClose').addEventListener('click', closeReceipt);
+    if ($('receiptUndo')) $('receiptUndo').addEventListener('click', undoLastSale);
     if ($('outSave')) $('outSave').addEventListener('click', saveOut);
     if ($('outToggle')) $('outToggle').addEventListener('click', function () {
       var f = $('outForm');
