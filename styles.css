@@ -385,6 +385,7 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 .month-card .day-name { font-weight: 800; }
 .day-sub-card { border-top: 1px solid #eef1f4; }
 .p-whole { font-size: 12px; color: #7a6a2f; }
+.p-deriv { font-size: 12px; color: #3a5a3a; }
 .p-count { font-size: 12px; font-weight: 700; color: #1b6b3a; }
 .p-count-low { color: #b3261e; }
 
@@ -454,6 +455,7 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 .unit-btn{flex:1;padding:9px 6px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:800;font-family:inherit;font-size:14px;color:#17222b;cursor:pointer}
 .unit-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
 .unit-btn:disabled{opacity:.4}
+.unit-price{display:block;font-size:11px;font-weight:700;opacity:.9;margin-top:2px}
 .pick-row{display:flex;gap:8px;align-items:center}
 .pick-qty{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:4px 8px}
 .pick-qty button{border:0;background:transparent;font-size:20px;font-weight:800;font-family:inherit;color:#17222b;padding:0 6px;cursor:pointer}
