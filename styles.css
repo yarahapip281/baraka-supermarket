@@ -484,3 +484,25 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 /* ===== مبيعات الشهر ===== */
 .month-box{margin:12px 0 4px}
 .month-head{font-size:13px;font-weight:800;color:var(--green-dark);margin:0 2px 8px}
+
+/* ===== طباعة الفاتورة ===== */
+.print-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 12px;min-width:66px;font-size:12px;font-weight:800;background:#fff;border:1px solid var(--line);color:var(--green-dark);border-radius:12px}
+.print-btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.print-btn:active{background:#eef4ef}
+.rep-print{display:flex;justify-content:flex-start;padding:8px 12px;border-top:1px solid var(--line)}
+#printArea{display:none}
+@media print{
+  @page{margin:10mm}
+  body{background:#fff !important}
+  header, main, nav, .modal, #toast{display:none !important}
+  #printArea{display:block !important;color:#000;background:#fff;padding:0;margin:0;font-family:inherit}
+  .pr-head{text-align:center;margin-bottom:6px}
+  .pr-shop{font-size:20px;font-weight:800}
+  .pr-kind{font-size:13px;letter-spacing:2px;color:#333}
+  .pr-meta{display:flex;justify-content:space-between;font-size:12px;margin:6px 0}
+  table.pr-table{width:100%;border-collapse:collapse;font-size:13px}
+  .pr-table th,.pr-table td{border-bottom:1px solid #999;padding:6px 4px;text-align:right}
+  .pr-table th{border-bottom:2px solid #000;font-size:12px}
+  .pr-total{display:flex;justify-content:space-between;font-size:16px;font-weight:800;margin-top:10px;border-top:2px solid #000;padding-top:8px}
+  .pr-foot{text-align:center;font-size:12px;margin-top:14px}
+}
