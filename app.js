@@ -198,25 +198,55 @@
      شاشة البيع
      ========================================================= */
   function cartTotal() {
-    return cart.reduce(function (s, l) { return s + (Number(l.price) || 0) * (Number(l.qty) || 0); }, 0);
+    return cart.reduce(function (s, l) { return s + (Number(l.price) || 0) * lineUnits(l); }, 0);
   }
 
-  function addToCart(product) {
+  function unitLabelOf(u) {
+    return u === 'carton' ? 'كرتونة' : (u === 'box' ? 'علبة' : 'وحدة');
+  }
+
+  function unitMultiplier(p, u) {
+    if (!p) return 0;
+    if (u === 'unit') return 1;
+    var pc = Number(p.perCarton) || 0;
+    var pb = Number(p.perBox) || 0;
+    if (u === 'box') return pb > 0 ? pb : 0;
+    if (u === 'carton') return (pc > 0 && pb > 0) ? pc * pb : 0;
+    return 1;
+  }
+
+  function lineUnits(l) {
+    return (Number(l.qty) || 0) * (Number(l.mult) || 1);
+  }
+
+  function addToCart(product, unit, qty) {
     if (!product) return;
+    var u = unit || 'unit';
+    var mult = unitMultiplier(product, u);
+    if (u !== 'unit' && !mult) {
+      toast('الصنف ده مش متحدد فيه العلبة أو الكرتونة');
+      return;
+    }
+    var count = Number(qty) > 0 ? Number(qty) : 1;
+    var key = product.id + '|' + u;
     var line = null;
     for (var i = 0; i < cart.length; i++) {
-      if (cart[i].productId === product.id) { line = cart[i]; break; }
+      if (cart[i].key === key) { line = cart[i]; break; }
     }
-    if (line) line.qty = Number(line.qty) + 1;
+    if (line) line.qty = Number(line.qty) + count;
     else cart.push({
+      key: key,
       productId: product.id,
       name: product.name,
       price: num(product.price),
       wholesale: product.wholesale != null ? num(product.wholesale) : null,
-      qty: 1
+      unit: u,
+      unitLabel: unitLabelOf(u),
+      mult: mult,
+      qty: count
     });
     renderCart();
-    toast('اتضاف: ' + product.name);
+    toast('اتضاف: ' + product.name + ' — ' + count + ' ' + unitLabelOf(u));
   }
 
   function renderCart() {
@@ -233,9 +263,15 @@
       nm.textContent = line.name;
       var sub = document.createElement('div');
       sub.className = 'cart-sub';
-      sub.textContent = money(line.price) + ' للقطعة';
+      sub.textContent = (line.unit && line.unit !== 'unit')
+        ? money(line.price) + ' للوحدة · ' + line.mult + ' وحدة في ' + line.unitLabel
+        : money(line.price) + ' للوحدة';
+      var uq = document.createElement('div');
+      uq.className = 'cart-units';
+      uq.textContent = line.qty + ' ' + (line.unitLabel || 'وحدة') + ' = ' + lineUnits(line) + ' وحدة';
       info.appendChild(nm);
       info.appendChild(sub);
+      info.appendChild(uq);
 
       var qty = document.createElement('div');
       qty.className = 'qty';
@@ -262,7 +298,7 @@
 
       var total = document.createElement('div');
       total.className = 'cart-total';
-      total.textContent = money((Number(line.price) || 0) * (Number(line.qty) || 0));
+      total.textContent = money((Number(line.price) || 0) * lineUnits(line));
 
       var del = document.createElement('button');
       del.type = 'button';
@@ -281,6 +317,58 @@
     $('cartEmpty').hidden = cart.length > 0;
     $('cartTotal').textContent = money(cartTotal());
     $('sellBtn').disabled = cart.length === 0;
+  }
+
+  /* ===== اختيار الوحدة والعدد قبل الإضافة ===== */
+  var pickedProduct = null;
+  var pickedUnit = 'unit';
+  var pickedQty = 1;
+
+  function openPick(p) {
+    if (!p) return;
+    pickedProduct = p;
+    pickedUnit = 'unit';
+    pickedQty = 1;
+    var priceTxt = money(p.price) + ' للوحدة';
+    $('pickName').textContent = p.name + ' — ' + priceTxt;
+    var hasBox = unitMultiplier(p, 'box') > 0;
+    var hasCarton = unitMultiplier(p, 'carton') > 0;
+    Array.prototype.forEach.call(document.querySelectorAll('#pickUnits .unit-btn'), function (b) {
+      var u = b.getAttribute('data-unit');
+      b.disabled = !(u === 'unit' || (u === 'box' ? hasBox : hasCarton));
+      b.classList.toggle('active', u === 'unit');
+    });
+    $('pickBox').hidden = false;
+    $('suggestions').hidden = true;
+    renderPick();
+  }
+
+  function renderPick() {
+    if (!pickedProduct) return;
+    $('pickQty').textContent = String(pickedQty);
+    var mult = unitMultiplier(pickedProduct, pickedUnit);
+    var units = pickedQty * (mult || 1);
+    var total = num(pickedProduct.price) * units;
+    var txt;
+    if (pickedUnit === 'unit') txt = units + ' وحدة · ' + money(total);
+    else txt = pickedQty + ' ' + unitLabelOf(pickedUnit) + ' = ' + units + ' وحدة · ' + money(total);
+    $('pickNote').textContent = txt;
+    Array.prototype.forEach.call(document.querySelectorAll('#pickUnits .unit-btn'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-unit') === pickedUnit);
+    });
+  }
+
+  function closePick() {
+    pickedProduct = null;
+    if ($('pickBox')) $('pickBox').hidden = true;
+  }
+
+  function addPicked() {
+    if (!pickedProduct) return;
+    var p = pickedProduct, u = pickedUnit, q = pickedQty;
+    closePick();
+    addToCart(p, u, q);
+    clearSaleSearch();
   }
 
   function renderSaleSuggestions() {
@@ -313,8 +401,7 @@
 
       btn.appendChild(main); btn.appendChild(price);
       btn.addEventListener('click', function () {
-        addToCart(p);
-        clearSaleSearch();
+        openPick(p);
       });
       li.appendChild(btn);
       list.appendChild(li);
@@ -354,7 +441,7 @@
       if (p.stock == null) return; /* العدد مش متسجل — منخترعش رقم */
       var cur = Number(p.stock) || 0;
       var rec = Object.assign({}, p);
-      rec.stock = cur + sign * (Number(l.qty) || 0);
+      rec.stock = cur + sign * lineUnits(l);
       jobs.push(DB.products.save(rec));
     });
     return Promise.all(jobs);
@@ -374,7 +461,10 @@
           name: l.name,
           price: Number(l.price) || 0,
           wholesale: l.wholesale != null ? Number(l.wholesale) : null,
-          qty: Number(l.qty) || 0
+          qty: lineUnits(l),
+          packCount: Number(l.qty) || 0,
+          packUnit: l.unitLabel || 'وحدة',
+          packUnits: lineUnits(l)
         };
       })
     };
@@ -398,7 +488,7 @@
   /* ===== سكانر الباركود ===== */
   function onScanned(text) {
     var p = findProductByCode(text);
-    if (p) { addToCart(p); return; }
+    if (p) { openPick(p); return; }
     $('saleCode').value = text;
     renderSaleSuggestions();
     toast('مفيش صنف بالكود ' + text + ' — تقدر تضيفه');
@@ -1643,7 +1733,7 @@ function renderDamagedList() {
       var q = $('saleName').value.trim();
       if (!q) return;
       var p = searchProducts(q)[0];
-      if (p) { addToCart(p); clearSaleSearch(); }
+      if (p) { openPick(p); }
       else { renderSaleSuggestions(); toast('مفيش صنف بالاسم ده'); }
     });
 
@@ -1652,7 +1742,7 @@ function renderDamagedList() {
       var v = $('saleCode').value.trim();
       if (!v) return;
       var exact = findProductByCode(v);
-      if (exact) { addToCart(exact); $('saleCode').value = ''; $('saleCode').focus(); }
+      if (exact) { openPick(exact); $('saleCode').value = ''; $('saleCode').focus(); }
     });
     $('saleCode').addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
@@ -1664,7 +1754,7 @@ function renderDamagedList() {
         var partial = products.filter(function (x) { return String(x.code || '').indexOf(v) === 0; });
         if (partial.length === 1) p = partial[0];
       }
-      if (p) { addToCart(p); $('saleCode').value = ''; $('saleCode').focus(); return; }
+      if (p) { openPick(p); $('saleCode').value = ''; $('saleCode').focus(); return; }
       toast('مفيش صنف بالكود ' + v, 'ضيفه', function () { prefillNewProduct(v); });
     });
     $('scanBtn').addEventListener('click', function () {
@@ -1673,6 +1763,16 @@ function renderDamagedList() {
     });
     $('scanStop').addEventListener('click', stopScanner);
     $('sellBtn').addEventListener('click', openPayModal);
+    Array.prototype.forEach.call(document.querySelectorAll('#pickUnits .unit-btn'), function (b) {
+      b.addEventListener('click', function () {
+        if (b.disabled) return;
+        pickedUnit = b.getAttribute('data-unit');
+        renderPick();
+      });
+    });
+    if ($('pickMinus')) $('pickMinus').addEventListener('click', function () { pickedQty = Math.max(1, pickedQty - 1); renderPick(); });
+    if ($('pickPlus')) $('pickPlus').addEventListener('click', function () { pickedQty = Math.min(999, pickedQty + 1); renderPick(); });
+    if ($('pickAdd')) $('pickAdd').addEventListener('click', addPicked);
     $('payCash').addEventListener('click', function () { $('payModal').hidden = true; completeSale('cash'); });
     $('payVodafone').addEventListener('click', function () { $('payModal').hidden = true; completeSale('vodafone'); });
     $('payCancel').addEventListener('click', function () { $('payModal').hidden = true; });
