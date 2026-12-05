@@ -1453,7 +1453,7 @@
 
   /* ===== باسورد الشاشات ===== */
   /* ===== باسورد الشاشات ===== */
-  var NAV_MODE = 'menu'; /* 'menu' = قائمة التلت نقاط، 'tabs' = الشريط تحت */
+  var NAV_MODE = 'tabs'; /* كل الشاشات في الشريط اللي تحت */
   var PIN_VIEWS = { products: 1, stock: 1, damaged: 1, reports: 1 };
   var pinAfter = null;
   var PIN_HASH = null;
