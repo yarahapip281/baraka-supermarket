@@ -1696,7 +1696,19 @@
     if (menuOpen()) { closeMenu(); return; }
     if (pinUnlocked()) { openMenu(); return; }
     pinMode = 'menu';
-    openPinGate(openMenu);
+    currentPinHash().then(function (stored) {
+      if (stored) { openPinGate(openMenu); return; }
+      var a = window.prompt('اعمل باسورد للتلت نقاط (5 أرقام)');
+      if (a === null) return;
+      if (!/^\d{5}$/.test(String(a).trim())) { toast('الباسورد 5 أرقام'); return; }
+      var b = window.prompt('اكتبه تاني');
+      if (b === null) return;
+      if (String(b).trim() !== String(a).trim()) { toast('الباسورد مش زي بعضه'); return; }
+      sha256Hex(String(a).trim()).then(savePinHash).then(function () {
+        markUnlocked();
+        openMenu();
+      }).catch(function () { toast('مقدرتش أحفظ — اتأكد من النت'); });
+    });
   }
 
   function openPinChange() {
