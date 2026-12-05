@@ -23,6 +23,7 @@
   if (!cfg || !cfg.url || !cfg.anonKey || !cfg.shopId || !DB) return;
 
   var ENTITIES = ['products', 'sales', 'damaged'];
+  var authToken = null;   /* توكن الحساب اللي داخل — بيتجدد لوحده */
   var POLL_MS = 10000;
   var pollTimer = null;
 
@@ -36,7 +37,7 @@
   function headers(extra) {
     var h = {
       'apikey': cfg.anonKey,
-      'Authorization': 'Bearer ' + cfg.anonKey,
+      'Authorization': 'Bearer ' + (authToken || cfg.anonKey),
       'Content-Type': 'application/json',
       'x-shop-id': cfg.shopId
     };
@@ -145,21 +146,32 @@
     pollTimer = setInterval(function () {
       if (!navigator.onLine) return;
       if (document.visibilityState && document.visibilityState !== 'visible') return;
-      DB.sync();
+      syncNow();
     }, POLL_MS);
   }
   function stopPolling() {
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   }
 
+  function refreshToken() {
+    if (!window.BarakaAuth) return Promise.resolve();
+    return window.BarakaAuth.freshToken().then(function (t) {
+      if (t) authToken = t;
+    }).catch(function () {});
+  }
+
+  function syncNow() {
+    return refreshToken().then(function () { return DB.sync(); }).catch(function () {});
+  }
+
   function start() {
     DB.setRemote(makeAdapter());
     setNote('متزامن مع باقي الموبايلات');
-    DB.sync();
+    refreshToken().then(syncNow);
     startPolling();
-    window.addEventListener('online', function () { DB.sync(); });
+    window.addEventListener('online', function () { syncNow(); });
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') DB.sync();
+      if (document.visibilityState === 'visible') syncNow();
     });
   }
 
