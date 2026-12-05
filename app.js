@@ -1588,6 +1588,11 @@ function renderDamagedList() {
     var dmg = damageDay(day);
     $('repDayDiscount').textContent = money(dmg.value) + (dmg.unknown ? ' (+' + dmg.unknown + ' بند من غير سعر)' : '');
     $('repDayNet').textContent = money(Math.round((sum.total - dmg.value) * 100) / 100);
+    /* الخصم بيتخصم من المكسب كمان */
+    $('repDayProfit').textContent = profitText({
+      profit: Math.round((sum.profit - dmg.value) * 100) / 100,
+      unknown: sum.unknown
+    });
 
     var list = $('repSalesList');
     list.textContent = '';
@@ -1651,7 +1656,7 @@ function renderDamagedList() {
       ['عدد الفواتير', String(sum.count)],
       ['نقدي', money(sum.cash)],
       ['فودافون كاش', money(sum.vodafone)],
-      ['المكسب', profitText(sum)]
+      ['المكسب', profitText({ profit: Math.round((sum.profit - dmg.value) * 100) / 100, unknown: sum.unknown })]
     ];
     var tbl = document.createElement('div');
     tbl.className = 'shift-totals';
