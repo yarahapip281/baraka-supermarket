@@ -10,7 +10,7 @@
 <meta name="description" content="كاشير سوبر ماركت البركة — بيع، أصناف، تالف ومسترجع، ومبيعات يومية">
 <title>سوبر ماركت البركة</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6b3d'/%3E%3Ctext x='32' y='44' font-size='34' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D8%A8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261205aa">
+<link rel="stylesheet" href="styles.css?v=20261205ab">
 </head>
 <body>
 
@@ -281,10 +281,41 @@
   <!-- ============ شاشة المبيعات اليومية ============ -->
   <section id="view-reports" class="view" hidden>
     <h2 class="view-title">المبيعات اليومية</h2>
-    <label class="field">
-      <span>اختار اليوم</span>
-      <input id="repDate" type="date">
-    </label>
+    <div class="row2">
+      <label class="field">
+        <span>اختار اليوم</span>
+        <input id="repDate" type="date">
+      </label>
+      <label class="field">
+        <span>اختار الشهر</span>
+        <input id="repMonth" type="month">
+      </label>
+    </div>
+    <div class="month-box" id="repMonthBox">
+      <div class="month-head" id="repMonthHead">مبيعات الشهر</div>
+      <div class="stats">
+        <div class="stat wide">
+          <span>مبيعات الشهر</span>
+          <strong id="repMonthTotal">0 ج.م</strong>
+        </div>
+        <div class="stat">
+          <span>مكسب الشهر</span>
+          <strong id="repMonthProfit">0 ج.م</strong>
+        </div>
+        <div class="stat">
+          <span>عدد الفواتير</span>
+          <strong id="repMonthCount">0</strong>
+        </div>
+        <div class="stat">
+          <span>خصم تالف ومسترجع</span>
+          <strong id="repMonthDiscount">0 ج.م</strong>
+        </div>
+        <div class="stat">
+          <span>خرج فلوس</span>
+          <strong id="repMonthOut">0 ج.م</strong>
+        </div>
+      </div>
+    </div>
     <p class="stock-hint">الشفت بيقفل لوحده الساعة ١٢ بالليل، وكل يوم بحسابه لوحده.</p>
     <div class="stats">
       <div class="stat wide">
@@ -433,6 +464,6 @@
 <script src="db.js"></script>
 <script src="supabase-config.js"></script>
 <script src="sync.js"></script>
-<script src="app.js?v=20261205aa"></script>
+<script src="app.js?v=20261205ab"></script>
 </body>
 </html>
