@@ -1738,6 +1738,33 @@ function renderDamagedList() {
     return { rows: rows, value: Math.round(value * 100) / 100, unknown: unknown, qty: qty };
   }
 
+  function monthKeyOf(d) { return String(d || '').slice(0, 7); }
+
+  /* مبيعات الشهر والمكسب بتاعه */
+  function renderMonth() {
+    var el = $('repMonth');
+    if (!el) return;
+    if (!el.value) el.value = monthKeyOf(dayKey(Date.now()));
+    var mk = el.value;
+    if (!mk) return;
+    var list = sales.filter(function (s) { return monthKeyOf(s.day || dayKey(s.ts)) === mk; });
+    var sum = sumSales(list);
+    var dmg = 0, out = 0;
+    damaged.forEach(function (r) {
+      if (monthKeyOf(r.day || dayKey(r.ts)) !== mk) return;
+      if (isOut(r)) { out += Number(r.price) || 0; return; }
+      var v = damageValue(r);
+      if (v != null) dmg += v;
+    });
+    var head = $('repMonthHead');
+    if (head) head.textContent = 'مبيعات شهر ' + monthLabel(mk);
+    if ($('repMonthTotal')) $('repMonthTotal').textContent = money(sum.total);
+    if ($('repMonthProfit')) $('repMonthProfit').textContent = profitText({ profit: Math.round((sum.profit - dmg) * 100) / 100, unknown: sum.unknown });
+    if ($('repMonthCount')) $('repMonthCount').textContent = String(sum.count);
+    if ($('repMonthDiscount')) $('repMonthDiscount').textContent = money(Math.round(dmg * 100) / 100);
+    if ($('repMonthOut')) $('repMonthOut').textContent = money(Math.round(out * 100) / 100);
+  }
+
   function repDayKey() {
     var el = $('repDate');
     var v = el && el.value ? el.value : '';
@@ -1817,6 +1844,7 @@ function renderDamagedList() {
     });
 
     $('repEmpty').hidden = daySales.length > 0;
+    renderMonth();
   }
 
 
@@ -1985,6 +2013,10 @@ function renderDamagedList() {
     if ($('repDate')) {
       $('repDate').value = dayKey(Date.now());
       $('repDate').addEventListener('change', renderReports);
+    }
+    if ($('repMonth')) {
+      $('repMonth').addEventListener('change', renderMonth);
+      $('repMonth').addEventListener('input', renderMonth);
     }
     if ($('outSave')) $('outSave').addEventListener('click', saveOut);
     if ($('outToggle')) $('outToggle').addEventListener('click', function () {
