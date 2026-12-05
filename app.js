@@ -1121,9 +1121,11 @@
     var list = $('stockList');
     if (!list) return;
     list.textContent = '';
+    var q = ($('stockSearch') && $('stockSearch').value || '').trim();
     var sorted = products.slice().sort(function (x, y) {
       return String(x.name).localeCompare(String(y.name), 'ar');
     });
+    if (q) sorted = searchProducts(q);
     var totalUnits = 0;
 
     sorted.forEach(function (p) {
@@ -1148,14 +1150,10 @@
       derived.className = 'stock-derived';
       if (!bd) {
         derived.textContent = 'المتبقي: مش متسجل';
+      } else if (bd.split && bd.units >= 0) {
+        derived.textContent = 'المتبقي: ' + breakdownText(bd) + ' (' + bd.units + ' وحدة)';
       } else {
         derived.textContent = 'المتبقي: ' + bd.units + ' وحدة';
-      }
-      if (bd && bd.split && bd.units >= 0) {
-        var bdLine = document.createElement('div');
-        bdLine.className = 'stock-breakdown';
-        bdLine.textContent = bd.cartons + ' كرتونة · ' + bd.boxes + ' علبة · ' + bd.singles + ' وحدة';
-        derived.appendChild(bdLine);
       }
       if (bd && bd.units > 0) totalUnits += bd.units;
 
@@ -1186,7 +1184,12 @@
 
     $('stockKinds').textContent = String(sorted.length);
     $('stockTotal').textContent = String(Math.round(totalUnits));
-    $('stockEmpty').hidden = sorted.length > 0;
+    if ($('stockEmpty')) {
+      $('stockEmpty').textContent = q
+        ? 'مفيش صنف بالاسم ده. جرب تكتب جزء من الاسم.'
+        : 'مفيش أصناف مسجلة لسه.';
+      $('stockEmpty').hidden = sorted.length > 0;
+    }
   }
   function saveStockField(id, key, raw) {
     var p = null;
@@ -1847,6 +1850,7 @@ function renderDamagedList() {
     $('productForm').addEventListener('submit', saveProduct);
     $('pCancel').addEventListener('click', function () { resetProductForm(); renderProductList(); });
     $('pSearch').addEventListener('input', renderProductList);
+    if ($('stockSearch')) $('stockSearch').addEventListener('input', renderStockList);
     ['pCartonsCount', 'pPerCarton', 'pPerBox'].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener('input', updatePackHint);
