@@ -215,6 +215,16 @@
     return 1;
   }
 
+  /* سعر العلبة أو الكرتونة = سعر الوحدة × عدد الوحدات فيها.
+     الأسعار في الأصناف (بيع وجملة) كلها للوحدة الواحدة. */
+  function unitPriceOf(p, u, field) {
+    var mult = unitMultiplier(p, u);
+    if (!mult) return null;
+    var base = field === 'wholesale' ? p.wholesale : p.price;
+    if (base == null || base === '') return null;
+    return Math.round(num(base) * mult * 100) / 100;
+  }
+
   function lineUnits(l) {
     return (Number(l.qty) || 0) * (Number(l.mult) || 1);
   }
@@ -264,7 +274,7 @@
       var sub = document.createElement('div');
       sub.className = 'cart-sub';
       sub.textContent = (line.unit && line.unit !== 'unit')
-        ? money(line.price) + ' للوحدة · ' + line.mult + ' وحدة في ' + line.unitLabel
+        ? money(num(line.price) * line.mult) + ' لل' + line.unitLabel + ' · ' + money(line.price) + ' للوحدة (' + line.mult + ' وحدة)'
         : money(line.price) + ' للوحدة';
       var uq = document.createElement('div');
       uq.className = 'cart-units';
@@ -337,6 +347,11 @@
       var u = b.getAttribute('data-unit');
       b.disabled = !(u === 'unit' || (u === 'box' ? hasBox : hasCarton));
       b.classList.toggle('active', u === 'unit');
+      var sp = b.querySelector('.unit-price');
+      if (sp) {
+        var up = b.disabled ? null : unitPriceOf(p, u, 'price');
+        sp.textContent = up != null ? money(up) : '';
+      }
     });
     $('pickBox').hidden = false;
     $('suggestions').hidden = true;
@@ -614,6 +629,34 @@
       if (packRemainder > 0) txt += ' (منهم ' + packRemainder + ' وحدة زيادة من العدد القديم)';
     }
     hint.textContent = txt;
+    updatePriceHint();
+  }
+
+  /* أسعار العلبة والكرتونة المشتقة من سعر الوحدة (بيع وجملة) */
+  function updatePriceHint() {
+    var hint = $('priceHint');
+    if (!hint) return;
+    var sell = $('pPrice').value.trim();
+    var whole = $('pWholesale').value.trim();
+    if (sell === '' && whole === '') { hint.textContent = ''; return; }
+    var pc = parseInt($('pPerCarton').value, 10);
+    var pb = parseInt($('pPerBox').value, 10);
+    var hasBox = isFinite(pb) && pb > 0;
+    var hasCarton = hasBox && isFinite(pc) && pc > 0;
+    var parts = [];
+    function addLine(label, units) {
+      var bits = [];
+      if (sell !== '') bits.push('بيع ' + money(num(sell) * units));
+      if (whole !== '') bits.push('جملة ' + money(num(whole) * units));
+      if (bits.length) parts.push(label + ' (' + units + ' وحدة): ' + bits.join(' · '));
+    }
+    if (hasBox) addLine('العلبة', pb);
+    if (hasCarton) addLine('الكرتونة', pc * pb);
+    if (!parts.length) {
+      hint.textContent = 'الأسعار للوحدة الواحدة. حدّد العلبة فيها كام وحدة عشان يظهر سعر العلبة والكرتونة.';
+      return;
+    }
+    hint.textContent = 'الأسعار للوحدة · ' + parts.join(' — ');
   }
 
   function resetProductForm() {
@@ -627,6 +670,7 @@
     $('pPerBox').value = '';
     packRemainder = 0;
     if ($('packHint')) $('packHint').textContent = '';
+    if ($('priceHint')) $('priceHint').textContent = '';
     $('pCode').value = '';
     $('pProdDate').value = '';
     $('pExpDate').value = '';
@@ -717,6 +761,19 @@
         whole.className = 'p-whole';
         whole.textContent = 'جملة: ' + money(p.wholesale);
         meta.appendChild(whole);
+      }
+      var pbU = Number(p.perBox) || 0;
+      var pcU = Number(p.perCarton) || 0;
+      if (p.price != null && pbU > 0) {
+        var deriv = document.createElement('span');
+        deriv.className = 'p-deriv';
+        var dparts = [];
+        dparts.push('علبة: بيع ' + money(num(p.price) * pbU) + (p.wholesale != null ? ' · جملة ' + money(num(p.wholesale) * pbU) : ''));
+        if (pcU > 0) {
+          dparts.push('كرتونة: بيع ' + money(num(p.price) * pbU * pcU) + (p.wholesale != null ? ' · جملة ' + money(num(p.wholesale) * pbU * pcU) : ''));
+        }
+        deriv.textContent = dparts.join(' · ');
+        meta.appendChild(deriv);
       }
       if (p.code) {
         var code = document.createElement('span');
@@ -1793,6 +1850,10 @@ function renderDamagedList() {
     ['pCartonsCount', 'pPerCarton', 'pPerBox'].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener('input', updatePackHint);
+    });
+    ['pPrice', 'pWholesale'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('input', updatePriceHint);
     });
     $('pPhoto').addEventListener('change', function (ev) {
       var file = ev.target.files && ev.target.files[0];
