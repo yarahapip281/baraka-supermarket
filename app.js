@@ -2364,6 +2364,8 @@ function renderDamagedList() {
   function showAuth() {
     var s = $('authScreen');
     if (s) s.hidden = false;
+    var msg = takeAuthMsg();
+    if (msg) authErr('loginErr', msg);
     var sr = $('showRegister');
     if (sr) {
       sr.hidden = true;
@@ -2374,6 +2376,27 @@ function renderDamagedList() {
   }
   function hideAuth() { var s = $('authScreen'); if (s) s.hidden = true; }
 
+  var LOCKED_MSG = 'الحساب ده مربوط بتليفون تاني. لو غيّرت التليفون، صاحب المحل يفكّه من شاشة المستخدمين.';
+  var AUTH_MSG_KEY = 'baraka_auth_msg';
+
+  function setAuthMsg(t) { try { localStorage.setItem(AUTH_MSG_KEY, t || ''); } catch (e) {} }
+  function takeAuthMsg() {
+    var t = '';
+    try { t = localStorage.getItem(AUTH_MSG_KEY) || ''; localStorage.removeItem(AUTH_MSG_KEY); } catch (e) {}
+    return t;
+  }
+
+  /* لو السيرفر قال مربوط بتليفون تاني: نخرج فورًا ونقول السبب على شاشة الدخول */
+  function guardDevice() {
+    return AUTH.bindDevice().then(function (r) {
+      if (r && r.ok === false && r.reason === 'locked') {
+        setAuthMsg(LOCKED_MSG);
+        return AUTH.signOut().then(function () { location.reload(); return true; });
+      }
+      return false;
+    }).catch(function () { return false; });
+  }
+
   function doLogin(e) {
     if (e) e.preventDefault();
     var u = $('loginUser').value.trim();
@@ -2381,7 +2404,12 @@ function renderDamagedList() {
     authErr('loginErr', '');
     busy($('loginBtn'), true, 'بيدخل...');
     AUTH.signIn(u, p).then(function () {
-      location.reload();
+      return AUTH.bindDevice().then(function (r) {
+        if (r && r.ok === false && r.reason === 'locked') {
+          return AUTH.signOut().then(function () { throw new Error(LOCKED_MSG); });
+        }
+        location.reload();
+      });
     }).catch(function (err) {
       authErr('loginErr', (err && err.message) ? err.message : 'مقدرتش أدخل');
       busy($('loginBtn'), false, 'دخول');
@@ -2464,6 +2492,34 @@ function renderDamagedList() {
         var sc = (m.role === 'owner') ? ALL_SCREENS : (m.screens && m.screens.length ? m.screens : ALL_SCREENS);
         perm.textContent = 'يشوف: ' + sc.map(function (k) { return names[k] || k; }).join(' · ');
         li.appendChild(perm);
+        var dev = document.createElement('div');
+        dev.className = 'user-dev';
+        if (m.device_exempt) {
+          dev.textContent = 'بيفتح من أي تليفون';
+        } else if (m.device_id) {
+          var when = '';
+          if (m.device_bound_at) {
+            try { when = ' — ' + new Date(m.device_bound_at).toLocaleDateString('ar-EG-u-nu-latn'); } catch (e) {}
+          }
+          dev.textContent = 'مربوط بتليفون: ' + (m.device_label || 'تليفون') + when;
+        } else {
+          dev.textContent = 'مش مربوط بتليفون — أول دخول بيربطه';
+        }
+        li.appendChild(dev);
+        if (!m.device_exempt && m.device_id) {
+          var fb = document.createElement('button');
+          fb.type = 'button';
+          fb.className = 'user-free';
+          fb.textContent = 'فك الجهاز';
+          fb.addEventListener('click', function () {
+            if (!window.confirm('تفك ارتباط ' + (m.name || m.username) + ' من التليفون اللي عليه؟ هتقدر تدخل بيه من تليفون تاني.')) return;
+            AUTH.releaseDevice(m.id).then(function (ok) {
+              toast(ok ? 'اتفك الجهاز — يقدر يدخل من تليفون تاني' : 'مقدرتش أفك الجهاز');
+              if (ok) renderUsers();
+            }).catch(function () { toast('مقدرتش أفك الجهاز — اتأكد من النت'); });
+          });
+          li.appendChild(fb);
+        }
         var eb = document.createElement('button');
         eb.type = 'button';
         eb.className = 'user-edit';
@@ -2637,6 +2693,9 @@ function renderDamagedList() {
     hideAuth();
     init();
     if (!isOwner()) { var nu = $('navUsers'); if (nu) nu.hidden = true; }
+    guardDevice();
+    setInterval(function () { if (!document.hidden) guardDevice(); }, 300000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) guardDevice(); });
     AUTH.me().then(function (row) {
       if (!row) { AUTH.signOut().then(function () { location.reload(); }); return; }
       if (row) {
