@@ -1526,209 +1526,85 @@ function renderDamagedList() {
     return names[m - 1] + ' ' + y;
   }
 
-  function openShiftReport() {
-    var today = dayKey(Date.now());
-    var daySales = sales.filter(function (s) { return s.day === today; });
-    var sum = sumSales(daySales);
-    $('shiftDay').textContent = dayLabel(today);
-    var body = $('shiftBody');
-    body.textContent = '';
-
-    if (!daySales.length) {
-      var p0 = document.createElement('p');
-      p0.className = 'modal-sub';
-      p0.textContent = 'مفيش مبيعات النهاردة لسه.';
-      body.appendChild(p0);
-      $('shiftModal').hidden = false;
-      return;
-    }
-
-    var agg = {};
-    daySales.forEach(function (s) {
-      (s.items || []).forEach(function (it) {
-        var k = it.productId || it.name;
-        if (!agg[k]) agg[k] = { name: it.name, price: Number(it.price) || 0, qty: 0, total: 0 };
-        agg[k].qty += Number(it.qty) || 0;
-        agg[k].total += (Number(it.price) || 0) * (Number(it.qty) || 0);
-      });
-    });
-    var ul = document.createElement('ul');
-    ul.className = 'shift-items';
-    Object.keys(agg).forEach(function (k) {
-      var it = agg[k];
-      var li = document.createElement('li');
-      var n = document.createElement('span');
-      n.textContent = it.name + ' ×' + it.qty + ' — ' + money(it.price);
-      var v = document.createElement('span');
-      v.textContent = money(it.total);
-      li.appendChild(n); li.appendChild(v);
-      ul.appendChild(li);
-    });
-    body.appendChild(ul);
-
-    var rows = [
-      ['إجمالي مبيعات اليوم', money(sum.total)],
-      ['عدد الفواتير', String(sum.count)],
-      ['نقدي', money(sum.cash)],
-      ['فودافون كاش', money(sum.vodafone)],
-      ['المكسب', profitText(sum)]
-    ];
-    var tbl = document.createElement('div');
-    tbl.className = 'shift-totals';
-    rows.forEach(function (r) {
-      var line = document.createElement('div');
-      line.className = 'shift-line';
-      var a1 = document.createElement('span'); a1.textContent = r[0];
-      var b1 = document.createElement('strong'); b1.textContent = r[1];
-      line.appendChild(a1); line.appendChild(b1);
-      tbl.appendChild(line);
-    });
-    body.appendChild(tbl);
-    $('shiftModal').hidden = false;
-  }
-
   function openPayModal() {
     if (!cart.length) { toast('العربة فاضية'); return; }
     $('payTotal').textContent = money(cartTotal());
     $('payModal').hidden = false;
   }
 
-  function renderReports() {
-    var today = dayKey(Date.now());
-    var todaySales = sales.filter(function (s) { return s.day === today; });
-    var tsum = sumSales(todaySales);
-    $('statToday').textContent = money(tsum.total);
-    $('statTodayCount').textContent = String(tsum.count);
-    $('statTodayProfit').textContent = profitText(tsum);
+  function repDayKey() {
+    var el = $('repDate');
+    var v = el && el.value ? el.value : '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    return dayKey(Date.now());
+  }
 
-    var payBox = $('statTodayPay');
-    payBox.textContent = '';
-    if (tsum.count) {
+  /* المبيعات: يوم بيوم، وكل فاتورة لوحدها ببنودها */
+  function renderReports() {
+    var day = repDayKey();
+    if ($('repDate') && !$('repDate').value) $('repDate').value = day;
+
+    var daySales = sales.filter(function (s) {
+      return (s.day || dayKey(s.ts)) === day;
+    }).sort(function (x, y) { return y.ts - x.ts; });
+    var sum = sumSales(daySales);
+
+    $('repDayTotal').textContent = money(sum.total);
+    $('repDayCount').textContent = String(sum.count);
+    $('repDayProfit').textContent = profitText(sum);
+
+    var pay = $('repDayPay');
+    pay.textContent = '';
+    if (sum.count) {
       var c = document.createElement('span');
-      c.textContent = 'نقدي: ' + money(tsum.cash);
+      c.textContent = 'نقدي: ' + money(sum.cash);
       var v = document.createElement('span');
-      v.textContent = 'فودافون كاش: ' + money(tsum.vodafone);
-      payBox.appendChild(c); payBox.appendChild(v);
+      v.textContent = 'فودافون كاش: ' + money(sum.vodafone);
+      pay.appendChild(c); pay.appendChild(v);
     }
 
-    var list = $('monthList');
+    var list = $('repSalesList');
     list.textContent = '';
-    $('dayEmpty').hidden = sales.length > 0;
+    daySales.forEach(function (s) {
+      var li = document.createElement('li');
+      li.className = 'day-card';
 
-    var byMonth = {};
-    sales.forEach(function (s) {
-      var day = s.day || dayKey(s.ts);
-      var m = String(day).slice(0, 7);
-      if (!byMonth[m]) byMonth[m] = {};
-      if (!byMonth[m][day]) byMonth[m][day] = [];
-      byMonth[m][day].push(s);
-    });
-    var months = Object.keys(byMonth).sort().reverse();
-
-    months.forEach(function (m) {
-      var daysInMonth = byMonth[m];
-      var all = [];
-      Object.keys(daysInMonth).forEach(function (d) { all = all.concat(daysInMonth[d]); });
-      var msum = sumSales(all);
-
-      var card = document.createElement('li');
-      card.className = 'day-card month-card';
-
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'day-btn';
+      var head = document.createElement('div');
+      head.className = 'rep-head';
       var left = document.createElement('div');
-      var nm = document.createElement('div');
-      nm.className = 'day-name';
-      nm.textContent = monthLabel(m);
+      var t = document.createElement('div');
+      t.className = 'day-name';
+      t.textContent = timeLabel(s.ts) + ' — ' + payLabel(s.payment);
       var sub = document.createElement('div');
       sub.className = 'day-sub';
-      sub.textContent = Object.keys(daysInMonth).length + ' يوم · ' + msum.count + ' فاتورة · مكسب ' + profitText(msum);
-      left.appendChild(nm); left.appendChild(sub);
+      var units = (s.items || []).reduce(function (acc, it) { return acc + (Number(it.qty) || 0); }, 0);
+      sub.textContent = units + ' وحدة · مكسب ' + profitText(saleProfit(s));
+      left.appendChild(t); left.appendChild(sub);
       var tot = document.createElement('div');
       tot.className = 'day-total';
-      tot.textContent = money(msum.total);
-      btn.appendChild(left); btn.appendChild(tot);
+      tot.textContent = money(s.total);
+      head.appendChild(left); head.appendChild(tot);
 
-      var body = document.createElement('div');
-      body.className = 'day-body';
-      body.hidden = true;
-
-      Object.keys(daysInMonth).sort().reverse().forEach(function (d) {
-        var daySales = daysInMonth[d].slice().sort(function (x, y) { return y.ts - x.ts; });
-        var dsum = sumSales(daySales);
-
-        var dcard = document.createElement('div');
-        dcard.className = 'day-sub-card';
-        var dbtn = document.createElement('button');
-        dbtn.type = 'button';
-        dbtn.className = 'sale-btn';
-        var dl = document.createElement('div');
-        var dn = document.createElement('div');
-        dn.className = 'day-name';
-        dn.textContent = dayLabel(d);
-        var ds = document.createElement('div');
-        ds.className = 'day-sub';
-        ds.textContent = dsum.count + ' فاتورة · مكسب ' + profitText(dsum);
-        dl.appendChild(dn); dl.appendChild(ds);
-        var dv = document.createElement('div');
-        dv.className = 'day-total';
-        dv.textContent = money(dsum.total);
-        dbtn.appendChild(dl); dbtn.appendChild(dv);
-
-        var dbody = document.createElement('div');
-        dbody.className = 'day-body';
-        dbody.hidden = true;
-        dbtn.addEventListener('click', function () { dbody.hidden = !dbody.hidden; });
-
-        daySales.forEach(function (s) {
-          var row = document.createElement('button');
-          row.type = 'button';
-          row.className = 'sale-btn';
-          var l1 = document.createElement('div');
-          var t = document.createElement('div');
-          t.className = 'day-name';
-          t.textContent = timeLabel(s.ts) + ' — ' + payLabel(s.payment);
-          var sp = saleProfit(s);
-          var s2 = document.createElement('div');
-          s2.className = 'day-sub';
-          s2.textContent = (s.items || []).reduce(function (acc, it) { return acc + (Number(it.qty) || 0); }, 0) + ' قطعة · مكسب ' + profitText(sp);
-          l1.appendChild(t); l1.appendChild(s2);
-          var val = document.createElement('div');
-          val.className = 'day-total';
-          val.textContent = money(s.total);
-          row.appendChild(l1); row.appendChild(val);
-
-          var details = document.createElement('div');
-          details.className = 'sale-items';
-          details.hidden = true;
-          var ul = document.createElement('ul');
-          (s.items || []).forEach(function (it) {
-            var li = document.createElement('li');
-            var n = document.createElement('span');
-            n.className = 'it-name';
-            n.textContent = it.name + ' ×' + it.qty + ' — ' + money(it.price);
-            var v = document.createElement('span');
-            v.textContent = money((Number(it.price) || 0) * (Number(it.qty) || 0));
-            li.appendChild(n); li.appendChild(v);
-            ul.appendChild(li);
-          });
-          details.appendChild(ul);
-          row.addEventListener('click', function () { details.hidden = !details.hidden; });
-          dbody.appendChild(row);
-          dbody.appendChild(details);
-        });
-
-        dcard.appendChild(dbtn);
-        dcard.appendChild(dbody);
-        body.appendChild(dcard);
+      var ul = document.createElement('ul');
+      ul.className = 'rep-items';
+      (s.items || []).forEach(function (it) {
+        var row = document.createElement('li');
+        var n = document.createElement('span');
+        n.className = 'it-name';
+        var pack = (it.packCount && it.packUnit) ? ' (' + it.packCount + ' ' + it.packUnit + ')' : '';
+        n.textContent = it.name + ' ×' + it.qty + pack + ' — ' + money(it.price) + ' للوحدة';
+        var v2 = document.createElement('span');
+        v2.textContent = money((Number(it.price) || 0) * (Number(it.qty) || 0));
+        row.appendChild(n); row.appendChild(v2);
+        ul.appendChild(row);
       });
 
-      btn.addEventListener('click', function () { body.hidden = !body.hidden; });
-      card.appendChild(btn);
-      card.appendChild(body);
-      list.appendChild(card);
+      li.appendChild(head);
+      li.appendChild(ul);
+      list.appendChild(li);
     });
+
+    $('repEmpty').hidden = daySales.length > 0;
   }
 
   function renderSyncNote() {
@@ -1836,8 +1712,10 @@ function renderDamagedList() {
     $('payCash').addEventListener('click', function () { $('payModal').hidden = true; completeSale('cash'); });
     $('payVodafone').addEventListener('click', function () { $('payModal').hidden = true; completeSale('vodafone'); });
     $('payCancel').addEventListener('click', function () { $('payModal').hidden = true; });
-    $('shiftBtn').addEventListener('click', openShiftReport);
-    $('shiftClose').addEventListener('click', function () { $('shiftModal').hidden = true; });
+    if ($('repDate')) {
+      $('repDate').value = dayKey(Date.now());
+      $('repDate').addEventListener('change', renderReports);
+    }
     $('pinOk').addEventListener('click', submitPin);
     $('pinCancel').addEventListener('click', closePinGate);
     $('pcCancel').addEventListener('click', closePinChange);
