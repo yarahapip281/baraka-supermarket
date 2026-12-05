@@ -119,7 +119,11 @@
   function hideToast() { $('toast').hidden = true; }
 
   /* ===== تنقل بين الشاشات ===== */
-  function showView(name) {
+  function showView(name, skipGate) {
+    if (!skipGate && name !== 'sale' && PIN_VIEWS[name] && !isUnlocked()) {
+      openPinGate(name);
+      return;
+    }
     ['sale', 'products', 'stock', 'damaged', 'reports'].forEach(function (v) {
       var sec = $('view-' + v);
       if (sec) sec.hidden = (v !== name);
@@ -1007,6 +1011,72 @@
     }).catch(storageProblem);
   }
 
+  /* ===== باسورد الشاشات ===== */
+  var UNLOCK_KEY = 'baraka_unlocked_v1';
+  var PIN_VIEWS = { products: 1, stock: 1, damaged: 1, reports: 1 };
+  var pinAfter = null;
+
+  function pinHash() {
+    var cfg = window.BARAKA_SUPABASE || {};
+    return String(cfg.pinHash || '').toLowerCase();
+  }
+  function isUnlocked() {
+    try { return sessionStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { return false; }
+  }
+  function unlockSession() {
+    try { sessionStorage.setItem(UNLOCK_KEY, '1'); } catch (e) {}
+  }
+  function sha256Hex(text) {
+    var data = new TextEncoder().encode(text);
+    return crypto.subtle.digest('SHA-256', data).then(function (buf) {
+      var bytes = new Uint8Array(buf);
+      var out = '';
+      for (var i = 0; i < bytes.length; i++) {
+        out += ('0' + bytes[i].toString(16)).slice(-2);
+      }
+      return out;
+    });
+  }
+  function pinError(msg) {
+    var e = $('pinErr');
+    e.textContent = msg;
+    e.hidden = false;
+  }
+  function closePin() {
+    $('pinModal').hidden = true;
+    $('pinNew').value = '';
+    $('pinErr').hidden = true;
+  }
+  function openPinGate(after) {
+    pinAfter = after || null;
+    $('pinErr').hidden = true;
+    $('pinOldWrap').hidden = true;
+    $('pinConfirmWrap').hidden = true;
+    $('pinNewWrap').hidden = false;
+    $('pinNewLabel').textContent = 'الباسورد (5 أرقام)';
+    $('pinNew').value = '';
+    $('pinForgot').hidden = true;
+    $('pinOk').textContent = 'دخول';
+    $('pinTitle').textContent = 'باسورد البرنامج';
+    $('pinSub').textContent = 'اكتب الباسورد عشان تفتح الشاشة دي.';
+    $('pinModal').hidden = false;
+    setTimeout(function () { try { $('pinNew').focus(); } catch (e) {} }, 60);
+  }
+  function submitPin() {
+    var v = $('pinNew').value.trim();
+    $('pinErr').hidden = true;
+    if (!/^\d{5}$/.test(v)) { pinError('الباسورد 5 أرقام'); return; }
+    sha256Hex(v).then(function (hex) {
+      if (hex !== pinHash()) { pinError('الباسورد غلط'); return; }
+      var target = pinAfter;
+      pinAfter = null;
+      closePin();
+      if (target) showView(target, true);
+    }).catch(function () {
+      pinError('مش قادر أتحقق من الباسورد على الجهاز ده');
+    });
+  }
+
   function renderDamagedList() {
     var list = $('damagedList');
     list.textContent = '';
@@ -1382,6 +1452,11 @@
     $('payCancel').addEventListener('click', function () { $('payModal').hidden = true; });
     $('shiftBtn').addEventListener('click', openShiftReport);
     $('shiftClose').addEventListener('click', function () { $('shiftModal').hidden = true; });
+    $('pinOk').addEventListener('click', submitPin);
+    $('pinCancel').addEventListener('click', closePin);
+    $('pinNew').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitPin(); }
+    });
 
     /* الأصناف */
     $('productForm').addEventListener('submit', saveProduct);
