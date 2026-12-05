@@ -330,3 +330,31 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 
 /* ===== صندوق المزامنة في شاشة المبيعات ===== */
 .sync-box{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px}
+
+/* ===== خانة الاسم وخانة الباركود في شاشة البيع ===== */
+.sale-inputs { display: flex; flex-direction: column; gap: 10px; }
+.sale-inputs .search-wrap { margin: 0; }
+.inp-label { display: block; font-size: 13px; font-weight: 700; color: #5b6470; margin-bottom: 4px; }
+.code-input { letter-spacing: 1px; }
+
+/* ===== تنبيه الصلاحية ===== */
+.expiry-warn {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid #f0c36d;
+  background: #fff8e6;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.expiry-title { font-weight: 800; color: #8a5a00; margin-bottom: 4px; }
+.expiry-warn ul { margin: 0; padding-inline-start: 18px; }
+.expiry-warn li { margin: 2px 0; }
+.expiry-warn li.expiry-hot { color: #b00020; font-weight: 800; }
+.p-exp { font-size: 12px; color: #66707c; }
+.p-exp-warn { color: #b00020; font-weight: 800; }
+
+/* ===== صف الأعداد (كراتين/علب/وحدات) ===== */
+.row3 { display: flex; gap: 8px; }
+.row3 .field { flex: 1 1 0; min-width: 0; }
+.p-stock { font-size: 12px; color: #3f6f4a; font-weight: 700; }
