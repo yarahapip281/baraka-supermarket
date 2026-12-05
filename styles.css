@@ -19,6 +19,8 @@
 html,body{margin:0;padding:0}
 
 body{
+  display:flex;
+  flex-direction:column;
   font-family:"Cairo","Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif;
   background:var(--bg);
   color:var(--ink);
@@ -41,7 +43,7 @@ body{
 .brand-name{font-size:23px;font-weight:800;letter-spacing:.5px;line-height:1.2}
 .brand-sub{font-size:12px;opacity:.92;letter-spacing:.3px}
 
-main{padding:10px 12px 4px}
+main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 
 .view{display:flex;flex-direction:column;gap:10px}
 
@@ -307,3 +309,24 @@ main{padding:10px 12px 4px}
 
 /* إخفاء أي عنصر عليه hidden حتى لو الكلاس بتاعه display */
 [hidden]{display:none !important}
+
+/* ===== تسجيل الدخول ===== */
+.login-overlay{
+  position:fixed;inset:0;z-index:60;
+  background:linear-gradient(180deg,var(--green) 0%,var(--green-dark) 100%);
+  display:flex;align-items:center;justify-content:center;padding:16px;
+  overflow-y:auto;
+}
+.login-card{
+  width:100%;max-width:420px;background:var(--card);border-radius:18px;
+  padding:18px 16px;box-shadow:0 16px 40px rgba(0,0,0,.28);
+  display:flex;flex-direction:column;gap:12px;
+}
+.login-brand{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--green-dark)}
+.login-brand .brand-name{font-size:24px;font-weight:800}
+.login-brand .brand-sub{font-size:12px;color:var(--muted)}
+.login-note{margin:0;font-size:13.5px;color:var(--muted);text-align:center;line-height:1.5}
+.login-skip{align-self:center;margin-top:2px}
+
+/* ===== صندوق المزامنة في شاشة المبيعات ===== */
+.sync-box{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px}
