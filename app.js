@@ -1096,6 +1096,15 @@
 
   var pinOnOk = null;
   var menuOpenedAt = 0;
+  var UNLOCK_KEY = 'baraka_unlocked';
+
+  function pinUnlocked() {
+    try { return sessionStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function markUnlocked() {
+    try { sessionStorage.setItem(UNLOCK_KEY, '1'); } catch (e) {}
+  }
 
   function openPinGate(onOk) {
     pinOnOk = typeof onOk === 'function' ? onOk : null;
@@ -1119,6 +1128,7 @@
     currentPinHash().then(function (stored) {
       return sha256Hex(val).then(function (h) {
         if (!stored || h !== stored) { pinErr('الباسورد غلط'); return; }
+        markUnlocked();
         var next = pinOnOk;
         pinOnOk = null;
         if (pinEl('pinModal')) pinEl('pinModal').hidden = true;
@@ -1152,6 +1162,7 @@
 
   function tapMenu() {
     if (menuOpen()) { closeMenu(); return; }
+    if (pinUnlocked()) { openMenu(); return; }
     openPinGate(openMenu);
   }
 
