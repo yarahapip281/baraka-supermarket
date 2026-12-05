@@ -656,7 +656,7 @@
       hint.textContent = 'الأسعار للوحدة الواحدة. حدّد العلبة فيها كام وحدة عشان يظهر سعر العلبة والكرتونة.';
       return;
     }
-    hint.textContent = 'الأسعار للوحدة · ' + parts.join(' — ');
+    hint.textContent = 'الأسعار للوحدة الواحدة' + '\n' + parts.join('\n');
   }
 
   function resetProductForm() {
