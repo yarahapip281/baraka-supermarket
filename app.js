@@ -197,8 +197,13 @@
   /* =========================================================
      شاشة البيع
      ========================================================= */
+  function lineTotal(l) {
+    var lvl = l.lvlPrice != null ? Number(l.lvlPrice) : (Number(l.price) || 0) * (Number(l.mult) || 1);
+    return lvl * (Number(l.qty) || 0);
+  }
+
   function cartTotal() {
-    return cart.reduce(function (s, l) { return s + (Number(l.price) || 0) * lineUnits(l); }, 0);
+    return cart.reduce(function (s, l) { return s + lineTotal(l); }, 0);
   }
 
   function unitLabelOf(u) {
@@ -263,26 +268,56 @@
     return Math.round(n * 100) / 100;
   }
 
-  /* سعر المستوى اللي هيتباع بيه (كرتونة/علبة/وحدة)، ولو مش متسجل نرجع لسعر الوحدة */
+  /* سعر الوحدة، ولو مش مكتوب نجيبه من أي مستوى متسجل */
+  function perUnitFrom(p, keys) {
+    if (!p) return null;
+    var direct = p[keys.unit];
+    if (direct != null && direct !== '') return Number(direct);
+    var perBox = unitMultiplier(p, 'box');
+    if (p[keys.box] != null && p[keys.box] !== '' && perBox > 0) return Number(p[keys.box]) / perBox;
+    var perCarton = unitMultiplier(p, 'carton');
+    if (p[keys.carton] != null && p[keys.carton] !== '' && perCarton > 0) return Number(p[keys.carton]) / perCarton;
+    return null;
+  }
+
+  /* سعر البيع للمستوى اللي هيتباع بيه (كرتونة/علبة/وحدة) زي ما هو مكتوب */
+  function levelSellPrice(p, u) {
+    if (!p) return 0;
+    var v = u === 'carton' ? p.priceCarton : (u === 'box' ? p.priceBox : p.price);
+    if (v != null && v !== '') return Number(v) || 0;
+    var pu = perUnitFrom(p, { carton: 'priceCarton', box: 'priceBox', unit: 'price' });
+    if (pu == null) return 0;
+    return Math.round(pu * (unitMultiplier(p, u) || 1) * 10000) / 10000;
+  }
+
+  /* سعر الجملة للمستوى، ولو مش مكتوب نجيبه من أي مستوى متسجل */
+  function levelWholePrice(p, u) {
+    if (!p) return null;
+    var v = u === 'carton' ? p.wholesaleCarton : (u === 'box' ? p.wholesaleBox : p.wholesale);
+    if (v != null && v !== '') return Number(v);
+    var pu = perUnitFrom(p, { carton: 'wholesaleCarton', box: 'wholesaleBox', unit: 'wholesale' });
+    if (pu == null) return null;
+    return Math.round(pu * (unitMultiplier(p, u) || 1) * 10000) / 10000;
+  }
+
   function levelPrice(p, u, kind) {
-    var keys = kind === 'whole'
-      ? { carton: 'wholesaleCarton', box: 'wholesaleBox', unit: 'wholesale' }
-      : { carton: 'priceCarton', box: 'priceBox', unit: 'price' };
-    var v = p ? p[keys[u]] : null;
-    if (v == null || v === '') v = p ? p[keys.unit] : null;
-    return Number(v) || 0;
+    if (kind === 'whole') {
+      var w = levelWholePrice(p, u);
+      return w == null ? 0 : w;
+    }
+    return levelSellPrice(p, u);
   }
 
   function unitSellPrice(p, u) {
     var per = unitMultiplier(p, u) || 1;
-    return Math.round(levelPrice(p, u, 'sell') / per * 10000) / 10000;
+    return Math.round(levelSellPrice(p, u) / per * 10000) / 10000;
   }
 
   function unitWholePrice(p, u) {
-    if (!p) return null;
-    if (p.wholesale == null && p.wholesaleBox == null && p.wholesaleCarton == null) return null;
+    var lv = levelWholePrice(p, u);
+    if (lv == null) return null;
     var per = unitMultiplier(p, u) || 1;
-    return Math.round(levelPrice(p, u, 'whole') / per * 10000) / 10000;
+    return Math.round(lv / per * 10000) / 10000;
   }
 
   function lineUnits(l) {
@@ -310,6 +345,8 @@
       name: product.name,
       price: unitSellPrice(product, u),
       wholesale: unitWholePrice(product, u),
+      lvlPrice: levelSellPrice(product, u),
+      lvlWhole: levelWholePrice(product, u),
       unit: u,
       unitLabel: unitLabelOf(u),
       mult: mult,
@@ -333,8 +370,9 @@
       nm.textContent = line.name;
       var sub = document.createElement('div');
       sub.className = 'cart-sub';
+      var lvlShown = line.lvlPrice != null ? Number(line.lvlPrice) : num(line.price) * (Number(line.mult) || 1);
       sub.textContent = (line.unit && line.unit !== 'unit')
-        ? money(num(line.price) * line.mult) + ' لل' + line.unitLabel + ' · ' + money(line.price) + ' للوحدة (' + line.mult + ' وحدة)'
+        ? money(lvlShown) + ' لل' + line.unitLabel + ' · ' + money(line.price) + ' للوحدة (' + line.mult + ' وحدة)'
         : money(line.price) + ' للوحدة';
       var uq = document.createElement('div');
       uq.className = 'cart-units';
@@ -368,7 +406,7 @@
 
       var total = document.createElement('div');
       total.className = 'cart-total';
-      total.textContent = money((Number(line.price) || 0) * lineUnits(line));
+      total.textContent = money(lineTotal(line));
 
       var del = document.createElement('button');
       del.type = 'button';
@@ -536,6 +574,8 @@
           name: l.name,
           price: Number(l.price) || 0,
           wholesale: l.wholesale != null ? Number(l.wholesale) : null,
+          lvlPrice: l.lvlPrice != null ? Number(l.lvlPrice) : null,
+          lvlWhole: l.lvlWhole != null ? Number(l.lvlWhole) : null,
           qty: lineUnits(l),
           packCount: Number(l.qty) || 0,
           packUnit: l.unitLabel || 'وحدة',
@@ -1555,6 +1595,10 @@ function renderDamagedList() {
   }
 
   function lineProfit(it) {
+    /* المكسب = (سعر البيع − سعر الجملة) للمستوى اللي اتباع × عدد المستويات */
+    if (it.lvlPrice != null && it.lvlWhole != null && Number(it.packCount) > 0) {
+      return (Number(it.lvlPrice) - Number(it.lvlWhole)) * Number(it.packCount);
+    }
     if (it.wholesale == null || it.wholesale === '') return null;
     return ((Number(it.price) || 0) - (Number(it.wholesale) || 0)) * (Number(it.qty) || 0);
   }
