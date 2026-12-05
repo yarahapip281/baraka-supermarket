@@ -1132,7 +1132,7 @@
   function openPinChange() {
     var e = pinEl('pcErr');
     if (e) { e.textContent = ''; e.hidden = true; }
-    ['pcOld', 'pcNew', 'pcConfirm'].forEach(function (id) {
+    ['pcOld', 'pcNew'].forEach(function (id) {
       var f = pinEl(id);
       if (f) f.value = '';
     });
@@ -1155,11 +1155,9 @@
   function savePinChange() {
     var oldV = String((pinEl('pcOld') || {}).value || '').trim();
     var newV = String((pinEl('pcNew') || {}).value || '').trim();
-    var confV = String((pinEl('pcConfirm') || {}).value || '').trim();
     if (!/^\d{5}$/.test(oldV)) { pcErr('الباسورد القديم 5 أرقام'); return; }
     if (!/^\d{5}$/.test(newV)) { pcErr('الباسورد الجديد 5 أرقام'); return; }
-    if (newV !== confV) { pcErr('الباسورد الجديد مش زي التاني'); return; }
-    if (newV === oldV) { pcErr('الجديد زي القديم، اختار رقم تاني'); return; }
+        if (newV === oldV) { pcErr('الجديد زي القديم، اختار رقم تاني'); return; }
     pcErr('بستنى...');
     currentPinHash().then(function (stored) {
       return sha256Hex(oldV).then(function (oldHash) {
