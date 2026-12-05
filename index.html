@@ -10,7 +10,7 @@
 <meta name="description" content="كاشير سوبر ماركت البركة — بيع، أصناف، تالف ومسترجع، ومبيعات يومية">
 <title>سوبر ماركت البركة</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6b3d'/%3E%3Ctext x='32' y='44' font-size='34' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D8%A8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261205j">
+<link rel="stylesheet" href="styles.css?v=20261205k">
 </head>
 <body>
 
@@ -98,21 +98,22 @@
         </label>
       </div>
 
-      <label class="field">
-        <span>العدد اللي عندك (العداد)</span>
-        <input id="pStock" type="number" step="1" inputmode="numeric" placeholder="اختياري">
-      </label>
-
       <div class="row2">
         <label class="field">
-          <span>العلب في الكرتونة</span>
-          <input id="pPerCarton" type="number" min="0" step="1" inputmode="numeric" placeholder="اختياري">
+          <span>عدد الكراتين</span>
+          <input id="pCartonsCount" type="number" min="0" step="1" inputmode="numeric" placeholder="اختياري">
         </label>
         <label class="field">
-          <span>الوحدات في العلبة</span>
-          <input id="pPerBox" type="number" min="0" step="1" inputmode="numeric" placeholder="اختياري">
+          <span>الكرتونة فيها كام علبة</span>
+          <input id="pPerCarton" type="number" min="1" step="1" inputmode="numeric" placeholder="اختياري">
         </label>
       </div>
+
+      <label class="field">
+        <span>العلبة فيها كام وحدة</span>
+        <input id="pPerBox" type="number" min="1" step="1" inputmode="numeric" placeholder="اختياري">
+      </label>
+      <p class="pack-hint" id="packHint"></p>
 
       <label class="field">
         <span>الكود (اختياري)</span>
@@ -359,6 +360,6 @@
 <script src="db.js"></script>
 <script src="supabase-config.js"></script>
 <script src="sync.js"></script>
-<script src="app.js?v=20261205j"></script>
+<script src="app.js?v=20261205k"></script>
 </body>
 </html>
