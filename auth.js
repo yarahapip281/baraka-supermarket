@@ -92,7 +92,7 @@
   /* ---------- إنشاء حساب ---------- */
   /* ownerToken موجود = صاحب المحل بيضيف حساب من جوه البرنامج.
      من غيره = أول حساب في المحل (صاحب المحل بيعمله بنفسه). */
-  function createAccount(username, password, name, role, ownerToken) {
+  function createAccount(username, password, name, role, ownerToken, screens) {
     if (!validUser(username)) return Promise.reject(new Error('اليوزر بحروف إنجليزي وأرقام من 3 لـ 20 حرف'));
     if (!password || String(password).length < 6) return Promise.reject(new Error('الباسورد 6 حروف أو أرقام على الأقل'));
     var newUser = null;
@@ -109,6 +109,7 @@
         name: String(name || '').trim() || normUser(username),
         role: role === 'owner' ? 'owner' : 'cashier'
       };
+      if (screens && screens.length) row.screens = screens;
       /* الإدخال بيتعمل بتوكن صاحب المحل (أو بتوكن الحساب الجديد وقت أول حساب) */
       var token = ownerToken || j.access_token;
       return api('/rest/v1/members', {
@@ -157,7 +158,7 @@
     var s = readSession();
     if (!s || !s.uid) return Promise.reject(new Error('مفيش دخول'));
     return freshToken().then(function (t) {
-      return api('/rest/v1/members?select=id,username,name,role&id=eq.' + encodeURIComponent(s.uid), { token: t });
+      return api('/rest/v1/members?select=id,username,name,role,screens&id=eq.' + encodeURIComponent(s.uid), { token: t });
     }).then(function (rows) {
       var row = (rows && rows[0]) || null;
       if (row) {
@@ -170,8 +171,27 @@
 
   function listMembers() {
     return freshToken().then(function (t) {
-      return api('/rest/v1/members?select=id,username,name,role,created_at&order=created_at.asc', { token: t });
+      return api('/rest/v1/members?select=id,username,name,role,screens,created_at&order=created_at.asc', { token: t });
     });
+  }
+
+  /* تعديل الشاشات المسموحة لمستخدم */
+  function updateScreens(id, screens) {
+    return freshToken().then(function (t) {
+      return api('/rest/v1/members?id=eq.' + encodeURIComponent(id), {
+        method: 'PATCH',
+        token: t,
+        body: { screens: screens || [] },
+        headers: { 'Prefer': 'return=minimal' }
+      });
+    }).then(function () { return true; });
+  }
+
+  /* هل المحل فيه حسابات؟ (بيتسأل قبل الدخول عشان زرار أول حساب يظهر مرة واحدة بس) */
+  function shopHasMembers() {
+    return api('/rest/v1/rpc/shop_has_members', { method: 'POST', body: {} })
+      .then(function (v) { return v === true; })
+      .catch(function () { return false; });
   }
 
   /* تغيير باسورد الحساب الحالي */
@@ -202,6 +222,8 @@
     freshToken: freshToken,
     me: me,
     listMembers: listMembers,
+    updateScreens: updateScreens,
+    shopHasMembers: shopHasMembers,
     changePassword: changePassword,
     signOut: signOut
   };
