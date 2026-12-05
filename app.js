@@ -786,10 +786,11 @@
         prod.textContent = 'إنتاج: ' + p.prodDate;
         meta.appendChild(prod);
       }
-      if (p.stock != null) {
+      var bdP = packBreakdown(p);
+      if (p.stock != null && !(bdP && bdP.split)) {
         var cnt = document.createElement('span');
         cnt.className = 'p-count' + (Number(p.stock) <= 0 ? ' p-count-low' : '');
-        cnt.textContent = 'العدد: ' + p.stock;
+        cnt.textContent = 'العدد: ' + p.stock + ' وحدة';
         meta.appendChild(cnt);
       }
       if (p.perCarton != null || p.perBox != null) {
@@ -819,6 +820,14 @@
         meta.appendChild(exp);
       }
       info.appendChild(nm); info.appendChild(meta);
+
+      /* الفاضي بالمخزون: كراتين وعلب ووحدات تحت كل صنف */
+      if (bdP && bdP.split && bdP.units >= 0) {
+        var rem = document.createElement('div');
+        rem.className = 'p-remain' + (bdP.units <= 0 ? ' low' : '');
+        rem.textContent = 'فاضل ' + breakdownText(bdP) + ' (' + bdP.units + ' وحدة)';
+        info.appendChild(rem);
+      }
 
       var actions = document.createElement('div');
       actions.className = 'p-actions';
