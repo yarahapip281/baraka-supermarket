@@ -178,7 +178,7 @@
         <strong id="stockTotal">0</strong>
       </div>
     </div>
-    <p class="stock-hint">العدد بيتنقص لوحده مع كل بيعة. الكراتين والعلب والوحدات انت اللي بتكتبهم.</p>
+    <p class="stock-hint">العدد هو الأصل، وبيتنقص لوحده مع كل بيعة. الكراتين والعلب والوحدات بتتحسب منه على تركيبة الصنف.</p>
     <ul id="stockList" class="stock-list"></ul>
     <div id="stockEmpty" class="empty" hidden>مفيش أصناف مسجلة لسه.</div>
   </section>
@@ -278,6 +278,32 @@
 </nav>
 
 <div id="toast" class="toast" hidden></div>
+
+<!-- قفل الباسورد -->
+<div id="pinModal" class="modal" hidden>
+  <div class="modal-card">
+    <h3 class="modal-title" id="pinTitle">الباسورد</h3>
+    <p class="modal-sub" id="pinSub">اكتب الباسورد بتاع الشغل.</p>
+    <label class="field" id="pinOldWrap" hidden>
+      <span>الباسورد الحالي</span>
+      <input id="pinOld" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="••••">
+    </label>
+    <label class="field" id="pinNewWrap">
+      <span id="pinNewLabel">الباسورد (4 أرقام)</span>
+      <input id="pinNew" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="••••">
+    </label>
+    <label class="field" id="pinConfirmWrap">
+      <span>تأكيد الباسورد</span>
+      <input id="pinConfirm" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="••••">
+    </label>
+    <p class="pin-err" id="pinErr" hidden></p>
+    <div class="pay-actions">
+      <button class="btn primary" id="pinOk" type="button">دخول</button>
+      <button class="btn ghost" id="pinCancel" type="button">إلغاء</button>
+    </div>
+    <button class="pin-forgot" id="pinForgot" type="button">نسيت الباسورد؟</button>
+  </div>
+</div>
 
 <!-- اختيار طريقة الدفع بعد البيع -->
 <div id="payModal" class="modal" hidden>
