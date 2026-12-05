@@ -412,3 +412,23 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
   border-radius:10px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;
 }
 .pin-err{color:#b3261e;font-size:13px;font-weight:700;margin:6px 0 8px}
+
+/* ===== قائمة التلت نقاط ===== */
+.topbar{position:relative}
+.topbar-menu{
+  position:absolute;left:8px;top:8px;width:40px;height:40px;
+  border-radius:12px;background:rgba(255,255,255,.18);color:#fff;
+  border:1px solid rgba(255,255,255,.45);font-size:24px;line-height:1;
+  font-weight:800;cursor:pointer;font-family:inherit;
+}
+.nav-menu{
+  position:fixed;left:10px;top:62px;z-index:70;background:#fff;
+  border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.25);
+  padding:6px;min-width:200px;display:flex;flex-direction:column;gap:2px;
+}
+.nav-item{
+  text-align:right;background:transparent;border:0;padding:12px;
+  border-radius:10px;font-size:16px;font-weight:700;color:#17222b;
+  cursor:pointer;font-family:inherit;
+}
+.nav-item:active{background:#eef5ef}
