@@ -1763,6 +1763,7 @@ function renderDamagedList() {
     if ($('repMonthCount')) $('repMonthCount').textContent = String(sum.count);
     if ($('repMonthDiscount')) $('repMonthDiscount').textContent = money(Math.round(dmg * 100) / 100);
     if ($('repMonthOut')) $('repMonthOut').textContent = money(Math.round(out * 100) / 100);
+    if ($('repMonthNet')) $('repMonthNet').textContent = money(Math.round((sum.total - dmg - out) * 100) / 100);
   }
 
   function repDayKey() {
@@ -1790,17 +1791,17 @@ function renderDamagedList() {
     $('repDayWallet').textContent = money(sum.vodafone);
 
     var dmg = damageDay(day);
+    var out = outDay(day);
     $('repDayDiscount').textContent = money(dmg.value) + (dmg.unknown ? ' (+' + dmg.unknown + ' بند من غير سعر)' : '');
-    $('repDayNet').textContent = money(Math.round((sum.total - dmg.value) * 100) / 100);
+    if ($('repDayOut')) $('repDayOut').textContent = money(out.value);
+    /* صافي إيراد اليوم = المبيعات − الخصم − الفلوس اللي خرجت */
+    $('repDayNet').textContent = money(Math.round((sum.total - dmg.value - out.value) * 100) / 100);
+    if ($('repDayDrawer')) $('repDayDrawer').textContent = money(Math.round((sum.cash - out.value) * 100) / 100);
     /* الخصم بيتخصم من المكسب كمان */
     $('repDayProfit').textContent = profitText({
       profit: Math.round((sum.profit - dmg.value) * 100) / 100,
       unknown: sum.unknown
     });
-
-    var out = outDay(day);
-    if ($('repDayOut')) $('repDayOut').textContent = money(out.value);
-    if ($('repDayDrawer')) $('repDayDrawer').textContent = money(Math.round((sum.cash - out.value) * 100) / 100);
 
     var list = $('repSalesList');
     list.textContent = '';
@@ -1858,15 +1859,16 @@ function renderDamagedList() {
     var body = $('shiftClosedBody');
     body.textContent = '';
     var dmg = damageDay(day);
+    var out = outDay(day);
     var rows = [
       ['إجمالي المبيعات', money(sum.total)],
       ['خصم تالف ومسترجع', money(dmg.value)],
-      ['صافي الإيراد', money(Math.round((sum.total - dmg.value) * 100) / 100)],
+      ['خرج فلوس', money(out.value)],
+      ['صافي الإيراد', money(Math.round((sum.total - dmg.value - out.value) * 100) / 100)],
       ['عدد الفواتير', String(sum.count)],
       ['نقدي', money(sum.cash)],
       ['فودافون كاش', money(sum.vodafone)],
-      ['خرج فلوس', money(outDay(day).value)],
-      ['الكاش في الدرج', money(Math.round((sum.cash - outDay(day).value) * 100) / 100)],
+      ['الكاش في الدرج', money(Math.round((sum.cash - out.value) * 100) / 100)],
       ['المكسب', profitText({ profit: Math.round((sum.profit - dmg.value) * 100) / 100, unknown: sum.unknown })]
     ];
     var tbl = document.createElement('div');
