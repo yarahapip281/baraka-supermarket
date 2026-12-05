@@ -563,8 +563,8 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 .users-foot{ margin-top:18px; }
 
 /* زرار المستخدمين جنب التلت نقاط على نفس السطر */
-#btnUsersTop{left:56px;font-size:18px;line-height:1}
+#btnUsersTop{left:auto;right:8px;top:8px;font-size:18px;line-height:1}
 @media (max-width:380px){
-  #btnUsersTop{left:52px;width:38px;height:38px}
+  #btnUsersTop{width:38px;height:38px}
   .topbar-menu{width:38px;height:38px}
 }
