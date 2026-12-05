@@ -384,6 +384,10 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 .shift-line strong { font-weight: 800; }
 .month-card .day-name { font-weight: 800; }
 .day-sub-card { border-top: 1px solid #eef1f4; }
+.rep-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px}
+.rep-items{list-style:none;margin:0;padding:0 12px 10px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.rep-items li{display:flex;justify-content:space-between;gap:8px;color:#3c4741}
+.rep-items .it-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p-whole { font-size: 12px; color: #7a6a2f; }
 .p-deriv { font-size: 12px; color: #3a5a3a; }
 #priceHint{white-space:pre-line}
