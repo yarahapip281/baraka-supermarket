@@ -10,7 +10,7 @@
 <meta name="description" content="كاشير سوبر ماركت البركة — بيع، أصناف، تالف ومسترجع، ومبيعات يومية">
 <title>سوبر ماركت البركة</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6b3d'/%3E%3Ctext x='32' y='44' font-size='34' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D8%A8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261205m">
+<link rel="stylesheet" href="styles.css?v=20261205n">
 </head>
 <body>
 
@@ -58,9 +58,9 @@
     <div id="pickBox" class="pick-box" hidden>
       <div class="pick-name" id="pickName"></div>
       <div class="pick-units" id="pickUnits">
-        <button type="button" class="unit-btn active" data-unit="unit">وحدة</button>
-        <button type="button" class="unit-btn" data-unit="box">علبة</button>
-        <button type="button" class="unit-btn" data-unit="carton">كرتونة</button>
+        <button type="button" class="unit-btn active" data-unit="unit">وحدة<span class="unit-price"></span></button>
+        <button type="button" class="unit-btn" data-unit="box">علبة<span class="unit-price"></span></button>
+        <button type="button" class="unit-btn" data-unit="carton">كرتونة<span class="unit-price"></span></button>
       </div>
       <div class="pick-row">
         <div class="pick-qty">
@@ -107,14 +107,15 @@
 
       <div class="row2">
         <label class="field">
-          <span>سعر البيع (ج.م)</span>
+          <span>سعر البيع للوحدة (ج.م)</span>
           <input id="pPrice" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0">
         </label>
         <label class="field">
-          <span>سعر الجملة (ج.م)</span>
+          <span>سعر الجملة للوحدة (ج.م)</span>
           <input id="pWholesale" type="number" step="0.01" min="0" inputmode="decimal" placeholder="اختياري">
         </label>
       </div>
+      <p class="pack-hint" id="priceHint"></p>
 
       <div class="row2">
         <label class="field">
@@ -378,6 +379,6 @@
 <script src="db.js"></script>
 <script src="supabase-config.js"></script>
 <script src="sync.js"></script>
-<script src="app.js?v=20261205m"></script>
+<script src="app.js?v=20261205n"></script>
 </body>
 </html>
