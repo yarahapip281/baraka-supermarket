@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b3d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="البركة">
+<meta name="description" content="كاشير سوبر ماركت البركة — بيع، أصناف، تالف ومسترجع، ومبيعات يومية">
+<title>سوبر ماركت البركة</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6b3d'/%3E%3Ctext x='32' y='44' font-size='34' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D8%A8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-name">البركة</span>
+    <span class="brand-sub">مستلزمات سوبر ماركت</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ شاشة البيع ============ -->
+  <section id="view-sale" class="view">
+    <div class="search-wrap">
+      <input id="saleSearch" class="search-input" type="text" autocomplete="off"
+             inputmode="text" enterkeyhint="done"
+             placeholder="اكتب اسم الصنف أو كود الباركود">
+      <button id="scanBtn" class="icon-btn" type="button" aria-label="مسح الباركود بالكاميرا" title="مسح بالكاميرا">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M20 7V5a1 1 0 0 0-1-1h-2M4 17v2a1 1 0 0 0 1 1h2M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M4 12h16"/></svg>
+      </button>
+    </div>
+
+    <ul id="suggestions" class="suggestions" hidden></ul>
+
+    <div id="scanPanel" class="scan-panel" hidden>
+      <div class="scan-frame"><video id="scanVideo" playsinline muted></video></div>
+      <p id="scanHint" class="scan-hint">وجّه الكاميرا على الباركود</p>
+      <button id="scanStop" class="btn ghost" type="button">قفل الكاميرا</button>
+    </div>
+
+    <ul id="cartList" class="cart-list"></ul>
+    <div id="cartEmpty" class="empty">
+      العربة فاضية<br>
+      <span>اكتب اسم الصنف، أو امسح الباركود بالكاميرا، أو اكتب كود الصنف.</span>
+    </div>
+
+    <div class="sale-foot">
+      <div class="total-box">
+        <span>إجمالي الفاتورة</span>
+        <strong id="cartTotal">0 ج.م</strong>
+      </div>
+      <button id="sellBtn" class="btn primary big" type="button">بيع</button>
+    </div>
+  </section>
+
+  <!-- ============ شاشة الأصناف ============ -->
+  <section id="view-products" class="view" hidden>
+    <h2 class="view-title" id="productFormTitle">إضافة صنف جديد</h2>
+    <form id="productForm" class="card form" novalidate>
+      <label class="field">
+        <span>اسم الصنف</span>
+        <input id="pName" type="text" autocomplete="off" placeholder="مثال: أرز مصري ١ كيلو">
+      </label>
+
+      <div class="row2">
+        <label class="field">
+          <span>السعر (ج.م)</span>
+          <input id="pPrice" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0">
+        </label>
+        <label class="field">
+          <span>الكود (اختياري)</span>
+          <input id="pCode" type="text" inputmode="numeric" autocomplete="off" placeholder="باركود">
+        </label>
+      </div>
+
+      <div class="field">
+        <span>صورة الصنف (اختياري)</span>
+        <div class="photo-row">
+          <label class="photo-pick" for="pPhoto">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg>
+            <span id="pPhotoLabel">صوّر الصنف</span>
+          </label>
+          <input id="pPhoto" type="file" accept="image/*" capture="environment" hidden>
+          <div id="pPhotoPreview" class="photo-preview" hidden>
+            <img id="pPhotoImg" alt="صورة الصنف">
+            <button id="pPhotoClear" class="btn tiny ghost" type="button">حذف الصورة</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn primary" id="pSave">حفظ الصنف</button>
+        <button type="button" class="btn ghost" id="pCancel" hidden>إلغاء التعديل</button>
+      </div>
+      <p class="form-error" id="pError" hidden></p>
+    </form>
+
+    <h2 class="view-title">الأصناف المسجلة (<span id="pCount">0</span>)</h2>
+    <input id="pSearch" class="search-input" type="text" autocomplete="off" placeholder="دوّر على صنف بالاسم أو الكود">
+    <ul id="productList" class="product-list"></ul>
+    <div id="productEmpty" class="empty" hidden>مفيش أصناف لسه. ضيف أول صنف من الفورم فوق.</div>
+  </section>
+
+  <!-- ============ شاشة تالف / مسترجع ============ -->
+  <section id="view-damaged" class="view" hidden>
+    <h2 class="view-title">تالف أو مسترجع</h2>
+    <form id="damageForm" class="card form" novalidate>
+      <div class="seg" id="kindSeg">
+        <button type="button" class="seg-btn active" data-kind="تالف">تالف</button>
+        <button type="button" class="seg-btn" data-kind="مسترجع">مسترجع</button>
+      </div>
+
+      <label class="field">
+        <span>اسم الصنف المسجل</span>
+        <input id="dSearch" type="text" autocomplete="off" placeholder="اكتب اسم الصنف">
+      </label>
+      <ul id="dSuggestions" class="suggestions" hidden></ul>
+
+      <div id="dPicked" class="picked" hidden>
+        <div class="picked-name" id="dPickedName"></div>
+        <button type="button" class="btn tiny ghost" id="dPickedClear">تغيير</button>
+      </div>
+
+      <div class="row2">
+        <label class="field">
+          <span>الكمية</span>
+          <input id="dQty" type="number" min="1" step="1" inputmode="numeric" value="1">
+        </label>
+        <label class="field">
+          <span>ملاحظة (اختياري)</span>
+          <input id="dNote" type="text" autocomplete="off" placeholder="مثال: علبة مفتوحة">
+        </label>
+      </div>
+
+      <button type="submit" class="btn primary" id="dSave">تسجيل</button>
+      <p class="form-error" id="dError" hidden></p>
+    </form>
+
+    <h2 class="view-title">سجل التالف والمسترجع</h2>
+    <ul id="damagedList" class="record-list"></ul>
+    <div id="damagedEmpty" class="empty" hidden>مفيش حاجات مسجلة.</div>
+  </section>
+
+  <!-- ============ شاشة المبيعات اليومية ============ -->
+  <section id="view-reports" class="view" hidden>
+    <h2 class="view-title">المبيعات اليومية</h2>
+    <div class="stats">
+      <div class="stat">
+        <span>مبيعات النهاردة</span>
+        <strong id="statToday">0 ج.م</strong>
+      </div>
+      <div class="stat">
+        <span>عدد الفواتير</span>
+        <strong id="statTodayCount">0</strong>
+      </div>
+    </div>
+    <ul id="dayList" class="day-list"></ul>
+    <div id="dayEmpty" class="empty" hidden>مفيش مبيعات مسجلة لسه.</div>
+    <p class="sync-note" id="syncNote"></p>
+  </section>
+
+</main>
+
+<nav class="tabbar" id="tabbar">
+  <button class="tab active" type="button" data-view="sale">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.4a1 1 0 0 0 1-.8L20 7H6"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>
+    <span>البيع</span>
+  </button>
+  <button class="tab" type="button" data-view="products">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5z"/><path d="M3 8.5 12 13l9-4.5M12 13v7"/></svg>
+    <span>الأصناف</span>
+  </button>
+  <button class="tab" type="button" data-view="damaged">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10l-1 11H8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M10 12l4 4M14 12l-4 4"/></svg>
+    <span>تالف</span>
+  </button>
+  <button class="tab" type="button" data-view="reports">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V6M10 20V11M16 20V8M22 20H2"/></svg>
+    <span>المبيعات</span>
+  </button>
+</nav>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="zxing.min.js"></script>
+<script src="zxing-browser.min.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
