@@ -154,6 +154,24 @@
     <div id="productEmpty" class="empty" hidden>مفيش أصناف لسه. ضيف أول صنف من الفورم فوق.</div>
   </section>
 
+  <!-- ============ شاشة المخزون ============ -->
+  <section id="view-stock" class="view" hidden>
+    <h2 class="view-title">المتبقي عندك</h2>
+    <div class="stats">
+      <div class="stat">
+        <span>عدد الأصناف</span>
+        <strong id="stockKinds">0</strong>
+      </div>
+      <div class="stat">
+        <span>إجمالي العدد</span>
+        <strong id="stockTotal">0</strong>
+      </div>
+    </div>
+    <p class="stock-hint">العدد بيتنقص لوحده مع كل بيعة. الكراتين والعلب والوحدات انت اللي بتكتبهم.</p>
+    <ul id="stockList" class="stock-list"></ul>
+    <div id="stockEmpty" class="empty" hidden>مفيش أصناف مسجلة لسه.</div>
+  </section>
+
   <!-- ============ شاشة تالف / مسترجع ============ -->
   <section id="view-damaged" class="view" hidden>
     <h2 class="view-title">تالف أو مسترجع</h2>
@@ -233,6 +251,10 @@
   <button class="tab" type="button" data-view="products">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5z"/><path d="M3 8.5 12 13l9-4.5M12 13v7"/></svg>
     <span>الأصناف</span>
+  </button>
+  <button class="tab" type="button" data-view="stock">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><path d="M8 4v16M16 4v16"/></svg>
+    <span>المخزون</span>
   </button>
   <button class="tab" type="button" data-view="damaged">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10l-1 11H8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M10 12l4 4M14 12l-4 4"/></svg>
