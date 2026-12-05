@@ -10,7 +10,7 @@
 <meta name="description" content="كاشير سوبر ماركت البركة — بيع، أصناف، تالف ومسترجع، ومبيعات يومية">
 <title>سوبر ماركت البركة</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6b3d'/%3E%3Ctext x='32' y='44' font-size='34' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D8%A8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261205r">
+<link rel="stylesheet" href="styles.css?v=20261205s">
 </head>
 <body>
 
@@ -240,26 +240,28 @@
   <!-- ============ شاشة المبيعات اليومية ============ -->
   <section id="view-reports" class="view" hidden>
     <h2 class="view-title">المبيعات اليومية</h2>
+    <label class="field">
+      <span>اختار اليوم</span>
+      <input id="repDate" type="date">
+    </label>
     <div class="stats">
       <div class="stat">
-        <span>مبيعات النهاردة</span>
-        <strong id="statToday">0 ج.م</strong>
+        <span>مبيعات اليوم</span>
+        <strong id="repDayTotal">0 ج.م</strong>
       </div>
       <div class="stat">
         <span>عدد الفواتير</span>
-        <strong id="statTodayCount">0</strong>
+        <strong id="repDayCount">0</strong>
       </div>
       <div class="stat">
-        <span>مكسب النهاردة</span>
-        <strong id="statTodayProfit">0 ج.م</strong>
+        <span>المكسب</span>
+        <strong id="repDayProfit">0 ج.م</strong>
       </div>
     </div>
-    <div class="pay-split" id="statTodayPay"></div>
-    <button class="btn primary block" id="shiftBtn" type="button">قفل الشفت — تقرير النهاردة</button>
-    <h3 class="section-title">كل يوم بشهره</h3>
-    <ul id="monthList" class="day-list"></ul>
-    <ul id="dayList" class="day-list" hidden></ul>
-    <div id="dayEmpty" class="empty" hidden>مفيش مبيعات مسجلة لسه.</div>
+    <div class="pay-split" id="repDayPay"></div>
+    <h3 class="section-title">الفواتير واحدة واحدة</h3>
+    <ul id="repSalesList" class="day-list"></ul>
+    <div id="repEmpty" class="empty" hidden>مفيش مبيعات في اليوم ده.</div>
     <div class="sync-box">
       <p class="sync-note" id="syncNote"></p>
       <button class="btn tiny ghost" id="signOutBtn" type="button" hidden>تسجيل خروج</button>
@@ -351,20 +353,12 @@
 </div>
 
 <!-- قفل الشفت / تقرير اليوم -->
-<div id="shiftModal" class="modal" hidden>
-  <div class="modal-card wide">
-    <h3 class="modal-title">قفل الشفت</h3>
-    <p class="modal-sub" id="shiftDay"></p>
-    <div id="shiftBody" class="shift-body"></div>
-    <button id="shiftClose" class="btn primary block" type="button">تمام</button>
-  </div>
-</div>
 
 <script src="zxing.min.js"></script>
 <script src="zxing-browser.min.js"></script>
 <script src="db.js"></script>
 <script src="supabase-config.js"></script>
 <script src="sync.js"></script>
-<script src="app.js?v=20261205r"></script>
+<script src="app.js?v=20261205s"></script>
 </body>
 </html>
