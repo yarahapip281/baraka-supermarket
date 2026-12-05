@@ -1,15 +1,14 @@
 /* =========================================================
    sync.js — المزامنة بين الموبايلات على Supabase
    ---------------------------------------------------------
-   الشاشات مش عارفة حاجة عن Supabase: الوحدة دي بتسجل نفسها
-   كـ remote adapter في BarakaDB، وBarakaDB هي اللي بتحفظ
-   محليًا وبتطرد طابور التغييرات (outbox).
+   التطبيق بيفتح على الكاشير طول: مفيش تسجيل دخول.
+   كل جهاز بيشيل معاه مفتاح المحل (shopId) من supabase-config.js،
+   وكل صف في قاعدة البيانات مربوط بالمفتاح ده، فالجهاز بيشوف
+   ويعدّل بيانات المحل بس.
 
-   - تسجيل دخول بإيميل وباسورد (حساب واحد للمحل).
    - 3 جداول: products | sales | damaged
-     كل صف: id (text), user_id (uuid), data (jsonb),
+     كل صف: id (text), shop_id (text), data (jsonb),
             deleted (bool), updated_at (bigint)
-   - RLS: كل مستخدم بيشوف صفوفه بس.
    - الجديد بيظهر على التاني خلال ثواني (مزامنة دورية + عند
      رجوع النت أو فتح الشاشة).
    - أوفلاين: كل حاجة بتتحفظ محليًا وبتترفع لما النت يرجع.
@@ -21,111 +20,36 @@
   var DB = window.BarakaDB;
 
   /* لو مفيش إعدادات التطبيق بيفضل شغال محلي */
-  if (!cfg || !cfg.url || !cfg.anonKey || !DB) return;
+  if (!cfg || !cfg.url || !cfg.anonKey || !cfg.shopId || !DB) return;
 
   var ENTITIES = ['products', 'sales', 'damaged'];
-  var SESSION_KEY = 'baraka_sb_session_v1';
   var POLL_MS = 10000;
-
-  var session = null;
   var pollTimer = null;
-  var offlineSkip = false;
 
   function el(id) { return document.getElementById(id); }
 
-  function showError(msg) {
-    var box = el('loginError');
-    if (!box) return;
-    box.textContent = msg;
-    box.hidden = false;
-  }
-  function hideError() {
-    var box = el('loginError');
-    if (box) box.hidden = true;
-  }
-  function showLogin() {
-    var ov = el('loginOverlay');
-    if (!ov) return;
-    if (offlineSkip) { ov.hidden = true; return; }
-    ov.hidden = false;
-  }
-  function hideLogin() {
-    var ov = el('loginOverlay');
-    if (ov) ov.hidden = true;
-    hideError();
-  }
   function setNote(t) {
     var note = el('syncNote');
     if (note) note.textContent = t;
   }
 
-  /* ===== الجلسة ===== */
-  function saveSession(s) {
-    session = s;
-    try {
-      if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
-      else localStorage.removeItem(SESSION_KEY);
-    } catch (e) {}
-  }
-  function loadSession() {
-    try {
-      var raw = localStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) { return null; }
+  function headers(extra) {
+    var h = {
+      'apikey': cfg.anonKey,
+      'Authorization': 'Bearer ' + cfg.anonKey,
+      'Content-Type': 'application/json',
+      'x-shop-id': cfg.shopId
+    };
+    if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+    return h;
   }
 
-  function authCall(body, grant) {
-    return fetch(cfg.url + '/auth/v1/token?grant_type=' + grant, {
-      method: 'POST',
-      headers: { 'apikey': cfg.anonKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    }).then(function (r) {
-      return r.json().then(function (j) {
-        if (!r.ok) { var e = new Error((j && (j.error_description || j.msg || j.error)) || 'auth_failed'); e.status = r.status; throw e; }
-        return j;
-      });
-    });
-  }
-
-  function signIn(email, pass) {
-    return authCall({ email: email, password: pass }, 'password').then(function (j) {
-      saveSession({
-        access_token: j.access_token,
-        refresh_token: j.refresh_token,
-        expires_at: Date.now() + ((j.expires_in || 3600) * 1000)
-      });
-      return session;
-    });
-  }
-
-  function refresh() {
-    if (!session || !session.refresh_token) return Promise.reject(new Error('no_session'));
-    return authCall({ refresh_token: session.refresh_token }, 'refresh_token').then(function (j) {
-      saveSession({
-        access_token: j.access_token,
-        refresh_token: j.refresh_token || session.refresh_token,
-        expires_at: Date.now() + ((j.expires_in || 3600) * 1000)
-      });
-      return session;
-    });
-  }
-
-  function ensureToken() {
-    if (session && session.expires_at && Date.now() < session.expires_at - 60000) return Promise.resolve(session);
-    return refresh();
-  }
-
-  /* طلب REST مع تجديد التوكن مرة واحدة لو رجع 401 */
   function api(path, opts) {
     opts = opts || {};
-    var attempt = function (s) {
-      var headers = { 'apikey': cfg.anonKey, 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.access_token };
-      if (opts.headers) Object.keys(opts.headers).forEach(function (k) { headers[k] = opts.headers[k]; });
-      return fetch(cfg.url + path, { method: opts.method || 'GET', headers: headers, body: opts.body });
-    };
-    return ensureToken().then(attempt).then(function (r) {
-      if (r.status !== 401) return r;
-      return refresh().then(attempt);
+    return fetch(cfg.url + path, {
+      method: opts.method || 'GET',
+      headers: headers(opts.headers),
+      body: opts.body
     });
   }
 
@@ -134,6 +58,7 @@
     return changes.filter(function (c) { return c.entity === entity; }).map(function (c) {
       return {
         id: c.id,
+        shop_id: cfg.shopId,
         data: c.op === 'delete' ? null : (c.data || null),
         deleted: c.op === 'delete',
         updated_at: c.ts || Date.now()
@@ -157,7 +82,9 @@
   }
 
   function pullEntity(entity, since) {
-    var q = '/rest/v1/' + entity + '?select=id,data,deleted,updated_at&updated_at=gt.' + encodeURIComponent(since) +
+    var q = '/rest/v1/' + entity + '?select=id,data,deleted,updated_at' +
+            '&shop_id=eq.' + encodeURIComponent(cfg.shopId) +
+            '&updated_at=gt.' + encodeURIComponent(since) +
             '&order=updated_at.asc&limit=500';
     return api(q).then(function (r) {
       if (!r.ok) return [];
@@ -216,7 +143,7 @@
   function startPolling() {
     stopPolling();
     pollTimer = setInterval(function () {
-      if (!session || !navigator.onLine) return;
+      if (!navigator.onLine) return;
       if (document.visibilityState && document.visibilityState !== 'visible') return;
       DB.sync();
     }, POLL_MS);
@@ -225,88 +152,17 @@
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   }
 
-  function updateSignOut() {
-    var b = el('signOutBtn');
-    if (b) b.hidden = !session;
-  }
-
-  /* ===== تسجيل الدخول ===== */
-  function mapError(err) {
-    var msg = String((err && err.message) || '');
-    var status = err && err.status;
-    if (msg.indexOf('Invalid login credentials') >= 0) return 'الإيميل أو الباسورد غلط';
-    if (msg.indexOf('Email not confirmed') >= 0) return 'الحساب لسه محتاج تأكيد الإيميل';
-    if (status === 429) return 'محاولات كتير، استنى شوية وجرب تاني';
-    if (!navigator.onLine) return 'مفيش نت — جرب تاني لما النت يرجع';
-    return 'مش قادر أسجل الدخول دلوقتي، جرب تاني';
-  }
-
-  function doLogin(e) {
-    e.preventDefault();
-    hideError();
-    var email = (el('loginEmail').value || '').trim();
-    var pass = el('loginPass').value || '';
-    if (!email || !pass) { showError('اكتب الإيميل والباسورد'); return; }
-    var btn = el('loginBtn');
-    if (btn) btn.disabled = true;
-    signIn(email, pass).then(function () {
-      var p = el('loginPass');
-      if (p) p.value = '';
-      hideLogin();
-      startSession();
-    }).catch(function (err) {
-      showError(mapError(err));
-    }).then(function () {
-      if (btn) btn.disabled = false;
-    });
-  }
-
-  function startSession() {
+  function start() {
     DB.setRemote(makeAdapter());
     setNote('متزامن مع باقي الموبايلات');
-    updateSignOut();
     DB.sync();
     startPolling();
-  }
-
-  function wire() {
-    var form = el('loginForm');
-    if (form) form.addEventListener('submit', doLogin);
-
-    var skip = el('loginOffline');
-    if (skip) skip.addEventListener('click', function () {
-      offlineSkip = true;
-      hideLogin();
-      DB.setRemote(null);
-      stopPolling();
-      setNote('بتشتغل أوفلاين على الجهاز ده — سجّل دخول عشان البيانات تبان على كل الموبايلات');
-    });
-
-    var out = el('signOutBtn');
-    if (out) out.addEventListener('click', function () {
-      if (!window.confirm('تسجيل الخروج؟ البيانات هتفضل محفوظة على الجهاز.')) return;
-      saveSession(null);
-      DB.setRemote(null);
-      stopPolling();
-      updateSignOut();
-      showLogin();
-    });
-
-    window.addEventListener('online', function () {
-      if (session) DB.sync();
-    });
+    window.addEventListener('online', function () { DB.sync(); });
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible' && session) DB.sync();
+      if (document.visibilityState === 'visible') DB.sync();
     });
   }
 
-  function init() {
-    wire();
-    session = loadSession();
-    if (session) startSession();
-    else showLogin();
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })();
