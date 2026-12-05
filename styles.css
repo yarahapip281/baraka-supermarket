@@ -387,3 +387,17 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 .p-whole { font-size: 12px; color: #7a6a2f; }
 .p-count { font-size: 12px; font-weight: 700; color: #1b6b3a; }
 .p-count-low { color: #b3261e; }
+
+/* ===== شاشة المخزون ===== */
+.stock-hint { font-size: 13px; color: #5b6470; margin: 10px 2px 12px; }
+.stock-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.stock-row { background: #fff; border-radius: 14px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.stock-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.stock-name { font-weight: 700; font-size: 15px; }
+.stock-total { font-size: 14px; font-weight: 800; color: #1b6b3a; white-space: nowrap; }
+.stock-total.low { color: #b3261e; }
+.stock-total.unknown { color: #8a8f98; font-weight: 600; font-size: 12px; }
+.stock-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stock-field { display: flex; flex-direction: column; gap: 4px; }
+.stock-field span { font-size: 11px; color: #5b6470; }
+.stock-field input { width: 100%; padding: 8px 6px; font-size: 15px; text-align: center; border: 1px solid #dfe4ea; border-radius: 10px; background: #fbfcfd; }
