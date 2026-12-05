@@ -2485,6 +2485,20 @@ function renderDamagedList() {
         eb.textContent = 'تعديل الصلاحيات';
         eb.addEventListener('click', function () { startEditMember(m); });
         li.appendChild(eb);
+        if (m.role !== 'owner' && m.id !== (AUTH.session() || {}).uid) {
+          var db = document.createElement('button');
+          db.type = 'button';
+          db.className = 'user-del';
+          db.textContent = 'احذف';
+          db.addEventListener('click', function () {
+            if (!window.confirm('تحذف حساب ' + (m.name || m.username) + '؟ مش هيعرف يدخل تاني.')) return;
+            AUTH.deleteMember(m.id).then(function () {
+              toast('اتحذف حساب ' + (m.name || m.username));
+              renderUsers();
+            }).catch(function () { toast('مقدرتش أحذف الحساب'); });
+          });
+          li.appendChild(db);
+        }
         list.appendChild(li);
       });
       if (!rows || !rows.length) {
@@ -2639,6 +2653,7 @@ function renderDamagedList() {
     init();
     if (!isOwner()) { var nu = $('navUsers'); if (nu) nu.hidden = true; }
     AUTH.me().then(function (row) {
+      if (!row) { AUTH.signOut().then(function () { location.reload(); }); return; }
       if (row) {
         MY_ROLE = row.role || 'owner';
         if (MY_ROLE === 'owner') MY_SCREENS = ALL_SCREENS;
