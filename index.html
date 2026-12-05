@@ -19,6 +19,7 @@
     <span class="brand-name">البركة</span>
     <span class="brand-sub">مستلزمات سوبر ماركت</span>
   </div>
+  <button id="pinChangeBtn" class="pin-gear" type="button" hidden>تغيير الباسورد</button>
 </header>
 
 <main>
@@ -306,6 +307,31 @@
 </div>
 
 <!-- اختيار طريقة الدفع بعد البيع -->
+<!-- تغيير الباسورد -->
+<div id="pinChangeModal" class="modal" hidden>
+  <div class="modal-card">
+    <h3 class="modal-title">تغيير الباسورد</h3>
+    <p class="modal-sub">5 أرقام. التغيير بيوصل لكل الموبايلات.</p>
+    <label class="field">
+      <span>الباسورد القديم</span>
+      <input id="pcOld" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="•••••">
+    </label>
+    <label class="field">
+      <span>الباسورد الجديد</span>
+      <input id="pcNew" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="•••••">
+    </label>
+    <label class="field">
+      <span>الباسورد الجديد مرة تانية</span>
+      <input id="pcConfirm" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="•••••">
+    </label>
+    <p class="pin-err" id="pcErr" hidden></p>
+    <div class="pay-actions">
+      <button class="btn primary" id="pcSave" type="button">حفظ</button>
+      <button class="btn ghost" id="pcCancel" type="button">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 <div id="payModal" class="modal" hidden>
   <div class="modal-card">
     <h3 class="modal-title">طريقة الدفع</h3>
