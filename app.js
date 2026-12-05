@@ -120,6 +120,10 @@
 
   /* ===== تنقل بين الشاشات ===== */
   function showView(name, skipGate) {
+    if (name === 'users' && !skipGate && !pinUnlocked()) {
+      openPinGate(function () { showView('users', true); });
+      return;
+    }
     ['sale', 'products', 'stock', 'damaged', 'reports', 'users'].forEach(function (v) {
       var sec = $('view-' + v);
       if (sec) sec.hidden = (v !== name);
@@ -1537,7 +1541,7 @@
   var UNLOCK_KEY = 'baraka_unlocked';
 
   function pinUnlocked() {
-    return true; /* الدخول بقى بيوزر وباسورد من شاشة الدخول */
+    try { return sessionStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { return false; }
   }
 
   function markUnlocked() {
@@ -2397,6 +2401,17 @@ function renderDamagedList() {
     });
     var uf = $('userForm');
     if (uf) uf.addEventListener('submit', addUser);
+    var cp = $('btnChangePass');
+    if (cp) cp.addEventListener('click', function () {
+      var p1 = window.prompt('اكتب الباسورد الجديد بتاع حسابك (6 على الأقل)');
+      if (p1 === null) return;
+      if (!p1 || p1.length < 6) { toast('الباسورد 6 حروف أو أرقام على الأقل'); return; }
+      var p2 = window.prompt('اكتبه تاني');
+      if (p2 !== p1) { toast('الباسورد مش زي بعضه'); return; }
+      AUTH.changePassword(p1).then(function () {
+        toast('اتغير الباسورد');
+      }).catch(function () { toast('مقدرتش أغيّر الباسورد — اتأكد من النت'); });
+    });
     var lo = $('btnLogout');
     if (lo) lo.addEventListener('click', function () {
       AUTH.signOut().then(function () { location.reload(); });
