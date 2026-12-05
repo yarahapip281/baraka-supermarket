@@ -10,7 +10,7 @@
 <meta name="description" content="كاشير سوبر ماركت البركة — بيع، أصناف، تالف ومسترجع، ومبيعات يومية">
 <title>سوبر ماركت البركة</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6b3d'/%3E%3Ctext x='32' y='44' font-size='34' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D8%A8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261205ac">
+<link rel="stylesheet" href="styles.css?v=20261205ad">
 </head>
 <body>
 
@@ -115,6 +115,10 @@
         <span>إجمالي الفاتورة</span>
         <strong id="cartTotal">0 ج.م</strong>
       </div>
+      <button id="printBtn" class="btn print-btn" type="button" aria-label="طباعة الفاتورة">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"/><path d="M7 14h10v6H7z"/></svg>
+        <span>طباعة</span>
+      </button>
       <button id="sellBtn" class="btn primary big" type="button">بيع</button>
     </div>
   </section>
@@ -463,11 +467,13 @@
   </div>
 </div>
 
+<section id="printArea" aria-hidden="true"></section>
+
 <script src="zxing.min.js"></script>
 <script src="zxing-browser.min.js"></script>
 <script src="db.js"></script>
 <script src="supabase-config.js"></script>
 <script src="sync.js"></script>
-<script src="app.js?v=20261205ac"></script>
+<script src="app.js?v=20261205ad"></script>
 </body>
 </html>
