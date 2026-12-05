@@ -484,21 +484,62 @@
     setTimeout(function () { $('pPrice').focus(); }, 80);
   }
 
+  /* ===== الكراتين والعلب والوحدات ===== */
+  /* العدد (p.stock) بيفضل هو المصدر: بيعد وحدات، والبيع بينقص منه.
+     الشاشة بتاخد عدد الكراتين × علب الكرتونة × وحدات العلبة وتحوّلها لوحدات.
+     لو الصنف قديم وكان فيه باقي وحدات، بنحتفظ بيه في packRemainder ونرجّعه عند الحفظ. */
+  var packRemainder = 0;
+
+  function packPerUnit() {
+    var pc = parseInt($('pPerCarton').value, 10);
+    var pb = parseInt($('pPerBox').value, 10);
+    var per = (isFinite(pc) && pc > 0 ? pc : 1) * (isFinite(pb) && pb > 0 ? pb : 1);
+    return per > 0 ? per : 1;
+  }
+
+  function packPerUnitOf(pc, pb) {
+    var a = Number(pc) || 0;
+    var b = Number(pb) || 0;
+    var per = (a > 0 ? a : 1) * (b > 0 ? b : 1);
+    return per > 0 ? per : 1;
+  }
+
+  function updatePackHint() {
+    var hint = $('packHint');
+    if (!hint) return;
+    var raw = $('pCartonsCount').value.trim();
+    if (raw === '') { hint.textContent = ''; return; }
+    var cartons = parseInt(raw, 10);
+    if (!isFinite(cartons) || cartons < 0) { hint.textContent = ''; return; }
+    var pc = parseInt($('pPerCarton').value, 10);
+    var pb = parseInt($('pPerBox').value, 10);
+    var hasPacks = (isFinite(pc) && pc > 0) || (isFinite(pb) && pb > 0);
+    var units = cartons * packPerUnit() + packRemainder;
+    var txt;
+    if (!hasPacks) {
+      txt = 'الإجمالي: ' + units + ' وحدة';
+    } else {
+      var boxes = cartons * (isFinite(pc) && pc > 0 ? pc : 1);
+      txt = 'الإجمالي: ' + boxes + ' علبة · ' + units + ' وحدة';
+      if (packRemainder > 0) txt += ' (منهم ' + packRemainder + ' وحدة زيادة من العدد القديم)';
+    }
+    hint.textContent = txt;
+  }
+
   function resetProductForm() {
     editingId = null;
     photoData = null;
     $('pName').value = '';
     $('pPrice').value = '';
     $('pWholesale').value = '';
-    $('pStock').value = '';
+    $('pCartonsCount').value = '';
     $('pPerCarton').value = '';
     $('pPerBox').value = '';
+    packRemainder = 0;
+    if ($('packHint')) $('packHint').textContent = '';
     $('pCode').value = '';
     $('pProdDate').value = '';
     $('pExpDate').value = '';
-    $('pCartons').value = '';
-    $('pBoxes').value = '';
-    $('pUnits').value = '';
     $('pPhoto').value = '';
     $('pError').hidden = true;
     $('productFormTitle').textContent = 'إضافة صنف جديد';
@@ -516,15 +557,21 @@
     $('pName').value = p.name || '';
     $('pPrice').value = p.price != null ? String(p.price) : '';
     $('pWholesale').value = p.wholesale != null ? String(p.wholesale) : '';
-    $('pStock').value = p.stock != null ? String(p.stock) : '';
     $('pPerCarton').value = p.perCarton != null ? String(p.perCarton) : '';
     $('pPerBox').value = p.perBox != null ? String(p.perBox) : '';
+    if (p.stock != null) {
+      var perUnit = packPerUnitOf(p.perCarton, p.perBox);
+      var cartonsNow = Math.floor(Number(p.stock) / perUnit);
+      packRemainder = Number(p.stock) - cartonsNow * perUnit;
+      $('pCartonsCount').value = String(cartonsNow);
+    } else {
+      packRemainder = 0;
+      $('pCartonsCount').value = '';
+    }
+    updatePackHint();
     $('pCode').value = p.code || '';
     $('pProdDate').value = p.prodDate || '';
     $('pExpDate').value = p.expDate || '';
-    $('pCartons').value = p.cartons != null ? String(p.cartons) : '';
-    $('pBoxes').value = p.boxes != null ? String(p.boxes) : '';
-    $('pUnits').value = p.units != null ? String(p.units) : '';
     $('productFormTitle').textContent = 'تعديل صنف';
     $('pSave').textContent = 'حفظ التعديل';
     $('pCancel').hidden = false;
@@ -722,11 +769,11 @@
       return;
     }
 
-    var stockRaw = $('pStock').value.trim();
-    if (stockRaw !== '' && !isFinite(parseFloat(stockRaw))) {
-      err.textContent = 'اكتب العدد صح';
+    var cartonsRaw = $('pCartonsCount').value.trim();
+    if (cartonsRaw !== '' && (!isFinite(parseFloat(cartonsRaw)) || parseFloat(cartonsRaw) < 0)) {
+      err.textContent = 'اكتب عدد الكراتين صح';
       err.hidden = false;
-      $('pStock').focus();
+      $('pCartonsCount').focus();
       return;
     }
 
@@ -747,7 +794,9 @@
 
     var price = Math.round(parseFloat(priceRaw) * 100) / 100;
     var wholesale = wholeRaw === '' ? null : Math.round(parseFloat(wholeRaw) * 100) / 100;
-    var stockNow = stockRaw === '' ? null : Math.round(parseFloat(stockRaw));
+    var stockNow = cartonsRaw === ''
+      ? null
+      : Math.round(parseFloat(cartonsRaw)) * packPerUnit() + packRemainder;
     var perCarton = pcRaw === '' ? null : Math.round(parseFloat(pcRaw));
     var perBox = pbRaw === '' ? null : Math.round(parseFloat(pbRaw));
     var wasEditing = !!editingId;
@@ -761,9 +810,6 @@
       code: code,
       prodDate: prodDate,
       expDate: expDate,
-      cartons: qtyOrNull($('pCartons').value),
-      boxes: qtyOrNull($('pBoxes').value),
-      units: qtyOrNull($('pUnits').value),
       photo: photoData || null
     };
     if (editingId) record.id = editingId;
@@ -1634,6 +1680,10 @@ function renderDamagedList() {
     $('productForm').addEventListener('submit', saveProduct);
     $('pCancel').addEventListener('click', function () { resetProductForm(); renderProductList(); });
     $('pSearch').addEventListener('input', renderProductList);
+    ['pCartonsCount', 'pPerCarton', 'pPerBox'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('input', updatePackHint);
+    });
     $('pPhoto').addEventListener('change', function (ev) {
       var file = ev.target.files && ev.target.files[0];
       if (!file) return;
