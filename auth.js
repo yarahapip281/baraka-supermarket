@@ -136,6 +136,59 @@
     });
   }
 
+  /* ---------- بصمة التليفون: اليوزر مربوط بتليفون واحد ---------- */
+  var DKEY = 'baraka_device_v1';
+
+  function deviceId() {
+    var id = '';
+    try { id = localStorage.getItem(DKEY) || ''; } catch (e) {}
+    if (!id || id.length < 10) {
+      var rnd = '';
+      if (window.crypto && window.crypto.randomUUID) {
+        rnd = String(window.crypto.randomUUID()).replace(/-/g, '');
+      } else {
+        var chars = 'abcdef0123456789';
+        for (var i = 0; i < 32; i++) rnd += chars.charAt(Math.floor(Math.random() * 16));
+      }
+      id = 'd' + rnd;
+      try { localStorage.setItem(DKEY, id); } catch (e) {}
+    }
+    return id;
+  }
+
+  function deviceLabel() {
+    var ua = navigator.userAgent || '';
+    var os = /Android/i.test(ua) ? 'أندرويد'
+      : (/iPhone|iPad|iPod/i.test(ua) ? 'آيفون'
+      : (/Windows/i.test(ua) ? 'ويندوز' : (/Macintosh|Mac OS/i.test(ua) ? 'ماك' : 'جهاز')));
+    var br = /Chrome/i.test(ua) ? 'كروم'
+      : (/Firefox/i.test(ua) ? 'فايرفوكس'
+      : (/Safari/i.test(ua) ? 'سفاري' : 'متصفح'));
+    return os + ' · ' + br;
+  }
+
+  /* بيسأل السيرفر: التليفون ده مسموح لليوزر ده؟
+     locked = مربوط بتليفون تاني. أي مشكلة تانية (نت/سيرفر) مش بتمنع الدخول. */
+  function bindDevice() {
+    return freshToken().then(function (t) {
+      return api('/rest/v1/rpc/bind_device', {
+        method: 'POST', token: t,
+        body: { p_device_id: deviceId(), p_label: deviceLabel() }
+      });
+    }).then(function (v) {
+      return v || { ok: false, reason: 'no_answer' };
+    }).catch(function (e) {
+      return { ok: false, reason: 'error', message: (e && e.message) || '' };
+    });
+  }
+
+  /* صاحب المحل بس: بيفك ارتباط اليوزر من تليفونه */
+  function releaseDevice(id) {
+    return freshToken().then(function (t) {
+      return api('/rest/v1/rpc/release_device', { method: 'POST', token: t, body: { target: id } });
+    }).then(function (v) { return !!(v && v.ok); });
+  }
+
   /* ---------- التوكن ---------- */
   function freshToken() {
     var s = readSession();
@@ -171,7 +224,7 @@
 
   function listMembers() {
     return freshToken().then(function (t) {
-      return api('/rest/v1/members?select=id,username,name,role,screens,created_at&order=created_at.asc', { token: t });
+      return api('/rest/v1/members?select=id,username,name,role,screens,created_at,device_id,device_bound_at,device_label,device_exempt&order=created_at.asc', { token: t });
     });
   }
 
@@ -228,6 +281,10 @@
     createAccount: createAccount,
     freshToken: freshToken,
     me: me,
+    deviceId: deviceId,
+    deviceLabel: deviceLabel,
+    bindDevice: bindDevice,
+    releaseDevice: releaseDevice,
     listMembers: listMembers,
     updateScreens: updateScreens,
     deleteMember: deleteMember,
