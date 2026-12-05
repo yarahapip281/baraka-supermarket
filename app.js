@@ -131,7 +131,7 @@
     if (name === 'products') renderProductList();
     if (name === 'damaged') renderDamagedList();
     if (name === 'reports') renderReports();
-    if (name === 'sale') $('saleSearch').focus();
+    if (name === 'sale') $('saleName').focus();
     window.scrollTo(0, 0);
   }
 
@@ -141,6 +141,54 @@
     renderDamagedList();
     renderReports();
     renderSyncNote();
+    renderExpiryWarnings();
+  }
+
+  /* ===== تواريخ الصلاحية ===== */
+  var EXPIRY_WARN_DAYS = 20;
+
+  function daysToExpiry(expDate) {
+    if (!expDate) return null;
+    var parts = String(expDate).split('-');
+    if (parts.length !== 3) return null;
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    if (isNaN(d.getTime())) return null;
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.round((d.getTime() - today.getTime()) / 86400000);
+  }
+
+  function daysText(d) {
+    if (d < 0) return 'انتهت صلاحيته من ' + Math.abs(d) + ' يوم';
+    if (d === 0) return 'ينتهي النهاردة';
+    return 'باقي ' + d + ' يوم';
+  }
+
+  function renderExpiryWarnings() {
+    var box = $('expiryWarn');
+    if (!box) return;
+    var soon = [];
+    products.forEach(function (p) {
+      var d = daysToExpiry(p.expDate);
+      if (d === null || d > EXPIRY_WARN_DAYS) return;
+      soon.push({ p: p, d: d });
+    });
+    if (!soon.length) { box.hidden = true; box.textContent = ''; return; }
+    soon.sort(function (x, y) { return x.d - y.d; });
+    box.textContent = '';
+    var title = document.createElement('div');
+    title.className = 'expiry-title';
+    title.textContent = soon.length === 1 ? 'صنف قرب ينتهي' : (soon.length + ' أصناف قرب تنتهي');
+    box.appendChild(title);
+    var ul = document.createElement('ul');
+    soon.forEach(function (it) {
+      var li = document.createElement('li');
+      li.textContent = it.p.name + ' — ' + daysText(it.d);
+      if (it.d <= 5) li.className = 'expiry-hot';
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    box.hidden = false;
   }
 
   /* =========================================================
@@ -227,7 +275,7 @@
   }
 
   function renderSaleSuggestions() {
-    var q = $('saleSearch').value;
+    var q = $('saleName').value;
     var list = $('suggestions');
     list.textContent = '';
     var qq = q.trim();
@@ -278,10 +326,11 @@
   }
 
   function clearSaleSearch() {
-    $('saleSearch').value = '';
+    $('saleName').value = '';
+    $('saleCode').value = '';
     $('suggestions').hidden = true;
     $('suggestions').textContent = '';
-    $('saleSearch').focus();
+    $('saleName').focus();
   }
 
   function completeSale() {
@@ -312,7 +361,7 @@
   function onScanned(text) {
     var p = findProductByCode(text);
     if (p) { addToCart(p); return; }
-    $('saleSearch').value = text;
+    $('saleCode').value = text;
     renderSaleSuggestions();
     toast('مفيش صنف بالكود ' + text + ' — تقدر تضيفه');
   }
@@ -403,6 +452,11 @@
     $('pName').value = '';
     $('pPrice').value = '';
     $('pCode').value = '';
+    $('pProdDate').value = '';
+    $('pExpDate').value = '';
+    $('pCartons').value = '';
+    $('pBoxes').value = '';
+    $('pUnits').value = '';
     $('pPhoto').value = '';
     $('pError').hidden = true;
     $('productFormTitle').textContent = 'إضافة صنف جديد';
@@ -420,6 +474,11 @@
     $('pName').value = p.name || '';
     $('pPrice').value = p.price != null ? String(p.price) : '';
     $('pCode').value = p.code || '';
+    $('pProdDate').value = p.prodDate || '';
+    $('pExpDate').value = p.expDate || '';
+    $('pCartons').value = p.cartons != null ? String(p.cartons) : '';
+    $('pBoxes').value = p.boxes != null ? String(p.boxes) : '';
+    $('pUnits').value = p.units != null ? String(p.units) : '';
     $('productFormTitle').textContent = 'تعديل صنف';
     $('pSave').textContent = 'حفظ التعديل';
     $('pCancel').hidden = false;
@@ -475,6 +534,29 @@
         code.textContent = 'كود: ' + p.code;
         meta.appendChild(code);
       }
+      if (p.prodDate) {
+        var prod = document.createElement('span');
+        prod.className = 'p-exp';
+        prod.textContent = 'إنتاج: ' + p.prodDate;
+        meta.appendChild(prod);
+      }
+      var stockBits = [];
+      if (p.cartons != null) stockBits.push('كراتين: ' + p.cartons);
+      if (p.boxes != null) stockBits.push('علب: ' + p.boxes);
+      if (p.units != null) stockBits.push('وحدات: ' + p.units);
+      if (stockBits.length) {
+        var stock = document.createElement('span');
+        stock.className = 'p-stock';
+        stock.textContent = stockBits.join(' · ');
+        meta.appendChild(stock);
+      }
+      if (p.expDate) {
+        var dleft = daysToExpiry(p.expDate);
+        var exp = document.createElement('span');
+        exp.className = 'p-exp' + (dleft !== null && dleft <= EXPIRY_WARN_DAYS ? ' p-exp-warn' : '');
+        exp.textContent = 'ينتهي: ' + p.expDate + (dleft !== null && dleft <= EXPIRY_WARN_DAYS ? ' (' + daysText(dleft) + ')' : '');
+        meta.appendChild(exp);
+      }
       info.appendChild(nm); info.appendChild(meta);
 
       var actions = document.createElement('div');
@@ -529,6 +611,13 @@
     });
   }
 
+  function qtyOrNull(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (s === '') return null;
+    var n = parseInt(s, 10);
+    return isFinite(n) && n >= 0 ? n : null;
+  }
+
   function saveProduct(ev) {
     ev.preventDefault();
     var name = $('pName').value.trim();
@@ -550,12 +639,25 @@
     }
     err.hidden = true;
 
+    var prodDate = $('pProdDate').value || '';
+    var expDate = $('pExpDate').value || '';
+    if (prodDate && expDate && expDate < prodDate) {
+      err.textContent = 'تاريخ الانتهاء لازم يكون بعد تاريخ الإنتاج';
+      err.hidden = false;
+      return;
+    }
+
     var price = Math.round(parseFloat(priceRaw) * 100) / 100;
     var wasEditing = !!editingId;
     var record = {
       name: name,
       price: price,
       code: code,
+      prodDate: prodDate,
+      expDate: expDate,
+      cartons: qtyOrNull($('pCartons').value),
+      boxes: qtyOrNull($('pBoxes').value),
+      units: qtyOrNull($('pUnits').value),
       photo: photoData || null
     };
     if (editingId) record.id = editingId;
@@ -839,16 +941,37 @@
       t.addEventListener('click', function () { showView(t.getAttribute('data-view')); });
     });
 
-    /* البيع */
-    $('saleSearch').addEventListener('input', renderSaleSuggestions);
-    $('saleSearch').addEventListener('keydown', function (e) {
+    /* البيع — خانة الاسم */
+    $('saleName').addEventListener('input', renderSaleSuggestions);
+    $('saleName').addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
       e.preventDefault();
-      var q = $('saleSearch').value.trim();
+      var q = $('saleName').value.trim();
       if (!q) return;
-      var p = findProductByCode(q) || searchProducts(q)[0];
+      var p = searchProducts(q)[0];
       if (p) { addToCart(p); clearSaleSearch(); }
-      else { renderSaleSuggestions(); toast('مفيش صنف بالاسم أو الكود ده'); }
+      else { renderSaleSuggestions(); toast('مفيش صنف بالاسم ده'); }
+    });
+
+    /* البيع — خانة الباركود */
+    $('saleCode').addEventListener('input', function () {
+      var v = $('saleCode').value.trim();
+      if (!v) return;
+      var exact = findProductByCode(v);
+      if (exact) { addToCart(exact); $('saleCode').value = ''; $('saleCode').focus(); }
+    });
+    $('saleCode').addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      var v = $('saleCode').value.trim();
+      if (!v) return;
+      var p = findProductByCode(v);
+      if (!p) {
+        var partial = products.filter(function (x) { return String(x.code || '').indexOf(v) === 0; });
+        if (partial.length === 1) p = partial[0];
+      }
+      if (p) { addToCart(p); $('saleCode').value = ''; $('saleCode').focus(); return; }
+      toast('مفيش صنف بالكود ' + v, 'ضيفه', function () { prefillNewProduct(v); });
     });
     $('scanBtn').addEventListener('click', function () {
       if (!$('scanPanel').hidden) { stopScanner(); return; }
