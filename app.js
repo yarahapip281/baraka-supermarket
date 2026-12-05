@@ -120,7 +120,7 @@
 
   /* ===== تنقل بين الشاشات ===== */
   function showView(name) {
-    ['sale', 'products', 'damaged', 'reports'].forEach(function (v) {
+    ['sale', 'products', 'stock', 'damaged', 'reports'].forEach(function (v) {
       var sec = $('view-' + v);
       if (sec) sec.hidden = (v !== name);
     });
@@ -129,6 +129,7 @@
     });
     if (name !== 'sale') stopScanner();
     if (name === 'products') renderProductList();
+    if (name === 'stock') renderStockList();
     if (name === 'damaged') renderDamagedList();
     if (name === 'reports') renderReports();
     if (name === 'sale') $('saleName').focus();
@@ -138,6 +139,7 @@
   function renderAll() {
     renderCart();
     renderProductList();
+    renderStockList();
     renderDamagedList();
     renderReports();
     renderSyncNote();
@@ -839,6 +841,90 @@
       return refreshAndRender();
     }).then(function () {
       toast('اتسجل ' + rec.kind + ': ' + rec.name + ' ×' + rec.qty);
+    }).catch(storageProblem);
+  }
+
+  /* ===== شاشة المخزون ===== */
+  function renderStockList() {
+    var list = $('stockList');
+    if (!list) return;
+    list.textContent = '';
+    var sorted = products.slice().sort(function (x, y) {
+      return String(x.name).localeCompare(String(y.name), 'ar');
+    });
+    var totalCount = 0;
+
+    sorted.forEach(function (p) {
+      var li = document.createElement('li');
+      li.className = 'stock-row';
+
+      var head = document.createElement('div');
+      head.className = 'stock-head';
+      var nm = document.createElement('div');
+      nm.className = 'stock-name';
+      nm.textContent = p.name;
+      var tot = document.createElement('div');
+      tot.className = 'stock-total';
+      if (p.stock == null) {
+        tot.textContent = 'العدد مش متسجل';
+        tot.className += ' unknown';
+      } else {
+        tot.textContent = 'العدد: ' + p.stock;
+        totalCount += Number(p.stock) || 0;
+        if (Number(p.stock) <= 0) tot.className += ' low';
+      }
+      head.appendChild(nm);
+      head.appendChild(tot);
+
+      var fields = document.createElement('div');
+      fields.className = 'stock-fields';
+      [['stock', 'العدد'], ['cartons', 'كراتين'], ['boxes', 'علب'], ['units', 'وحدات']].forEach(function (pair) {
+        var key = pair[0];
+        var wrap = document.createElement('label');
+        wrap.className = 'stock-field';
+        var sp = document.createElement('span');
+        sp.textContent = pair[1];
+        var inp = document.createElement('input');
+        inp.type = 'number';
+        inp.step = '1';
+        inp.inputMode = 'numeric';
+        inp.value = p[key] == null ? '' : String(p[key]);
+        inp.addEventListener('change', function () { saveStockField(p.id, key, inp.value); });
+        wrap.appendChild(sp);
+        wrap.appendChild(inp);
+        fields.appendChild(wrap);
+      });
+
+      li.appendChild(head);
+      li.appendChild(fields);
+      list.appendChild(li);
+    });
+
+    $('stockKinds').textContent = String(sorted.length);
+    $('stockTotal').textContent = String(Math.round(totalCount));
+    $('stockEmpty').hidden = sorted.length > 0;
+  }
+
+  function saveStockField(id, key, raw) {
+    var p = null;
+    for (var i = 0; i < products.length; i++) {
+      if (products[i].id === id) { p = products[i]; break; }
+    }
+    if (!p) return;
+    var s = String(raw == null ? '' : raw).trim();
+    var val = null;
+    if (s !== '') {
+      var n = parseFloat(s);
+      if (!isFinite(n)) { renderStockList(); return; }
+      val = Math.round(n);
+    }
+    if (p[key] === val) return;
+    var rec = Object.assign({}, p);
+    rec[key] = val;
+    DB.products.save(rec).then(function () {
+      return refreshAndRender();
+    }).then(function () {
+      toast('اتحدث المخزون: ' + p.name);
     }).catch(storageProblem);
   }
 
