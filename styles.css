@@ -304,3 +304,6 @@ main{padding:10px 12px 4px}
   .tabbar{max-width:560px;margin:0 auto}
   .toast{max-width:536px;margin:0 auto}
 }
+
+/* إخفاء أي عنصر عليه hidden حتى لو الكلاس بتاعه display */
+[hidden]{display:none !important}
