@@ -490,6 +490,8 @@
     $('pPrice').value = '';
     $('pWholesale').value = '';
     $('pStock').value = '';
+    $('pPerCarton').value = '';
+    $('pPerBox').value = '';
     $('pCode').value = '';
     $('pProdDate').value = '';
     $('pExpDate').value = '';
@@ -514,6 +516,8 @@
     $('pPrice').value = p.price != null ? String(p.price) : '';
     $('pWholesale').value = p.wholesale != null ? String(p.wholesale) : '';
     $('pStock').value = p.stock != null ? String(p.stock) : '';
+    $('pPerCarton').value = p.perCarton != null ? String(p.perCarton) : '';
+    $('pPerBox').value = p.perBox != null ? String(p.perBox) : '';
     $('pCode').value = p.code || '';
     $('pProdDate').value = p.prodDate || '';
     $('pExpDate').value = p.expDate || '';
@@ -592,6 +596,15 @@
         cnt.className = 'p-count' + (Number(p.stock) <= 0 ? ' p-count-low' : '');
         cnt.textContent = 'العدد: ' + p.stock;
         meta.appendChild(cnt);
+      }
+      if (p.perCarton != null || p.perBox != null) {
+        var pack = document.createElement('span');
+        pack.className = 'p-pack';
+        var bits = [];
+        if (p.perCarton != null) bits.push('كرتونة: ' + p.perCarton + ' علبة');
+        if (p.perBox != null) bits.push('علبة: ' + p.perBox + ' وحدة');
+        pack.textContent = bits.join(' · ');
+        meta.appendChild(pack);
       }
       var stockBits = [];
       if (p.cartons != null) stockBits.push('كراتين: ' + p.cartons);
@@ -716,15 +729,34 @@
       return;
     }
 
+    var pcRaw = $('pPerCarton').value.trim();
+    var pbRaw = $('pPerBox').value.trim();
+    if (pcRaw !== '' && (!isFinite(parseFloat(pcRaw)) || parseFloat(pcRaw) < 1)) {
+      err.textContent = 'عدد العلب في الكرتونة لازم يكون 1 أو أكتر';
+      err.hidden = false;
+      $('pPerCarton').focus();
+      return;
+    }
+    if (pbRaw !== '' && (!isFinite(parseFloat(pbRaw)) || parseFloat(pbRaw) < 1)) {
+      err.textContent = 'عدد الوحدات في العلبة لازم يكون 1 أو أكتر';
+      err.hidden = false;
+      $('pPerBox').focus();
+      return;
+    }
+
     var price = Math.round(parseFloat(priceRaw) * 100) / 100;
     var wholesale = wholeRaw === '' ? null : Math.round(parseFloat(wholeRaw) * 100) / 100;
     var stockNow = stockRaw === '' ? null : Math.round(parseFloat(stockRaw));
+    var perCarton = pcRaw === '' ? null : Math.round(parseFloat(pcRaw));
+    var perBox = pbRaw === '' ? null : Math.round(parseFloat(pbRaw));
     var wasEditing = !!editingId;
     var record = {
       name: name,
       price: price,
       wholesale: wholesale,
       stock: stockNow,
+      perCarton: perCarton,
+      perBox: perBox,
       code: code,
       prodDate: prodDate,
       expDate: expDate,
@@ -845,6 +877,52 @@
   }
 
   /* ===== شاشة المخزون ===== */
+  /* معنى العدد: 'units' = العدد بيعد وحدات. لو العدد بيعد كراتين غيّر القيمة دي لـ 'cartons' وبس. */
+  var STOCK_COUNT_MODE = 'units';
+
+  function unitsPerCount(p) {
+    if (STOCK_COUNT_MODE === 'cartons') {
+      var per = (Number(p.perCarton) || 0) * (Number(p.perBox) || 0);
+      return per > 0 ? per : 1;
+    }
+    return 1;
+  }
+
+  function stockUnits(p) {
+    if (p.stock == null) return null;
+    return Math.round((Number(p.stock) || 0) * unitsPerCount(p));
+  }
+
+  function packBreakdown(p) {
+    var units = stockUnits(p);
+    if (units == null) return null;
+    var perBox = Number(p.perBox) || 0;
+    var perCarton = Number(p.perCarton) || 0;
+    var unitsPerCarton = (perCarton && perBox) ? perCarton * perBox : 0;
+    var out = { units: units, cartons: 0, boxes: 0, singles: 0, split: false };
+    if (units < 0) return out;
+    var rest = units;
+    if (unitsPerCarton > 0) {
+      out.cartons = Math.floor(rest / unitsPerCarton);
+      rest -= out.cartons * unitsPerCarton;
+      out.split = true;
+    }
+    if (perBox > 0) {
+      out.boxes = Math.floor(rest / perBox);
+      rest -= out.boxes * perBox;
+      out.split = true;
+    }
+    out.singles = rest;
+    return out;
+  }
+
+  function breakdownText(bd) {
+    if (!bd) return 'العدد مش متسجل';
+    if (bd.units < 0) return 'العدد بالسالب: ' + bd.units + ' وحدة';
+    if (!bd.split) return bd.units + ' وحدة';
+    return bd.cartons + ' كرتونة · ' + bd.boxes + ' علبة · ' + bd.singles + ' وحدة';
+  }
+
   function renderStockList() {
     var list = $('stockList');
     if (!list) return;
@@ -852,7 +930,7 @@
     var sorted = products.slice().sort(function (x, y) {
       return String(x.name).localeCompare(String(y.name), 'ar');
     });
-    var totalCount = 0;
+    var totalUnits = 0;
 
     sorted.forEach(function (p) {
       var li = document.createElement('li');
@@ -863,22 +941,23 @@
       var nm = document.createElement('div');
       nm.className = 'stock-name';
       nm.textContent = p.name;
-      var tot = document.createElement('div');
-      tot.className = 'stock-total';
-      if (p.stock == null) {
-        tot.textContent = 'العدد مش متسجل';
-        tot.className += ' unknown';
-      } else {
-        tot.textContent = 'العدد: ' + p.stock;
-        totalCount += Number(p.stock) || 0;
-        if (Number(p.stock) <= 0) tot.className += ' low';
-      }
       head.appendChild(nm);
-      head.appendChild(tot);
+      if (p.stock != null && Number(p.stock) <= 0) {
+        var cnt = document.createElement('div');
+        cnt.className = 'stock-total low';
+        cnt.textContent = 'خلص';
+        head.appendChild(cnt);
+      }
+
+      var bd = packBreakdown(p);
+      var derived = document.createElement('div');
+      derived.className = 'stock-derived';
+      derived.textContent = 'المتبقي: ' + breakdownText(bd);
+      if (bd && bd.units > 0) totalUnits += bd.units;
 
       var fields = document.createElement('div');
       fields.className = 'stock-fields';
-      [['stock', 'العدد'], ['cartons', 'كراتين'], ['boxes', 'علب'], ['units', 'وحدات']].forEach(function (pair) {
+      [['stock', 'العدد']].forEach(function (pair) {
         var key = pair[0];
         var wrap = document.createElement('label');
         wrap.className = 'stock-field';
@@ -896,24 +975,24 @@
       });
 
       li.appendChild(head);
+      li.appendChild(derived);
       li.appendChild(fields);
       list.appendChild(li);
     });
 
     $('stockKinds').textContent = String(sorted.length);
-    $('stockTotal').textContent = String(Math.round(totalCount));
+    $('stockTotal').textContent = String(Math.round(totalUnits));
     $('stockEmpty').hidden = sorted.length > 0;
   }
-
   function saveStockField(id, key, raw) {
     var p = null;
     for (var i = 0; i < products.length; i++) {
       if (products[i].id === id) { p = products[i]; break; }
     }
     if (!p) return;
-    var s = String(raw == null ? '' : raw).trim();
+    var s = String(raw == null ? "" : raw).trim();
     var val = null;
-    if (s !== '') {
+    if (s !== "") {
       var n = parseFloat(s);
       if (!isFinite(n)) { renderStockList(); return; }
       val = Math.round(n);
