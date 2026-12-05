@@ -124,6 +124,7 @@
       openUsersGate(function () { showView('users', true); });
       return;
     }
+    if (name !== 'sale' && !allowed(name)) { toast('الشاشة دي مش متاحة لحسابك'); return; }
     ['sale', 'products', 'stock', 'damaged', 'reports', 'users'].forEach(function (v) {
       var sec = $('view-' + v);
       if (sec) sec.hidden = (v !== name);
@@ -2374,7 +2375,17 @@ function renderDamagedList() {
     btn.disabled = !!on;
     if (label) btn.textContent = label;
   }
-  function showAuth() { var s = $('authScreen'); if (s) s.hidden = false; }
+  function showAuth() {
+    var s = $('authScreen');
+    if (s) s.hidden = false;
+    var sr = $('showRegister');
+    if (sr) {
+      sr.hidden = true;
+      if (AUTH && AUTH.shopHasMembers) {
+        AUTH.shopHasMembers().then(function (has) { sr.hidden = !!has; }).catch(function () {});
+      }
+    }
+  }
   function hideAuth() { var s = $('authScreen'); if (s) s.hidden = true; }
 
   function doLogin(e) {
@@ -2411,7 +2422,31 @@ function renderDamagedList() {
   }
 
   /* الأربعة (وأي تليفون تاني) زي بعض: مفيش صلاحيات مختلفة */
-  function isOwner() { return true; }
+  var ALL_SCREENS = ['sale', 'products', 'stock', 'damaged', 'reports'];
+  var MY_ROLE = null;
+  var MY_SCREENS = null;
+  var editMemberId = null;
+
+  function isOwner() { return MY_ROLE === null || MY_ROLE === 'owner'; }
+
+  function allowed(v) {
+    if (v === 'users') return isOwner();
+    if (isOwner()) return true;
+    if (!MY_SCREENS) return true;
+    return MY_SCREENS.indexOf(v) > -1;
+  }
+
+  function applyScreens() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (el) {
+      var v = el.getAttribute('data-view');
+      if (!v || v === 'sale') return;
+      el.hidden = !allowed(v);
+    });
+    var ut = $('btnUsersTop');
+    if (ut) ut.hidden = !isOwner();
+    var nu = $('navUsers');
+    if (nu) nu.hidden = !isOwner();
+  }
 
   function renderUsers() {
     var list = $('usersList');
@@ -2438,6 +2473,18 @@ function renderDamagedList() {
         sub.textContent = '@' + m.username;
         li.appendChild(n);
         li.appendChild(sub);
+        var perm = document.createElement('div');
+        perm.className = 'user-perm';
+        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات' };
+        var sc = (m.role === 'owner') ? ALL_SCREENS : (m.screens && m.screens.length ? m.screens : ALL_SCREENS);
+        perm.textContent = 'يشوف: ' + sc.map(function (k) { return names[k] || k; }).join(' · ');
+        li.appendChild(perm);
+        var eb = document.createElement('button');
+        eb.type = 'button';
+        eb.className = 'user-edit';
+        eb.textContent = 'تعديل الصلاحيات';
+        eb.addEventListener('click', function () { startEditMember(m); });
+        li.appendChild(eb);
         list.appendChild(li);
       });
       if (!rows || !rows.length) {
@@ -2455,20 +2502,72 @@ function renderDamagedList() {
     });
   }
 
+  function pickedScreens() {
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll('#permBox input[type=checkbox]'), function (c) {
+      if (c.checked) out.push(c.value);
+    });
+    if (out.indexOf('sale') === -1) out.unshift('sale');
+    return out;
+  }
+
+  function setPickedScreens(list) {
+    var arr = list && list.length ? list : ALL_SCREENS;
+    Array.prototype.forEach.call(document.querySelectorAll('#permBox input[type=checkbox]'), function (c) {
+      c.checked = arr.indexOf(c.value) > -1;
+    });
+  }
+
+  function resetUserForm() {
+    editMemberId = null;
+    if ($('uName')) { $('uName').value = ''; $('uName').readOnly = false; }
+    if ($('uUser')) { $('uUser').value = ''; $('uUser').readOnly = false; }
+    if ($('uPass')) $('uPass').value = '';
+    if ($('uPassWrap')) $('uPassWrap').hidden = false;
+    if ($('userFormTitle')) $('userFormTitle').textContent = 'حساب جديد';
+    if ($('uCancelEdit')) $('uCancelEdit').hidden = true;
+    if ($('uAdd')) $('uAdd').textContent = 'ضيف الحساب';
+    setPickedScreens(ALL_SCREENS);
+  }
+
+  function startEditMember(m) {
+    editMemberId = m.id;
+    if ($('uName')) { $('uName').value = m.name || m.username; }
+    if ($('uUser')) { $('uUser').value = m.username; $('uUser').readOnly = true; }
+    if ($('uPassWrap')) $('uPassWrap').hidden = true;
+    if ($('userFormTitle')) $('userFormTitle').textContent = 'صلاحيات ' + (m.name || m.username);
+    if ($('uCancelEdit')) $('uCancelEdit').hidden = false;
+    if ($('uAdd')) $('uAdd').textContent = 'احفظ الصلاحيات';
+    setPickedScreens(m.screens);
+    if ($('userForm')) $('userForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   function addUser(e) {
     if (e) e.preventDefault();
     var name = $('uName').value.trim();
     var u = $('uUser').value.trim();
     var p = $('uPass').value;
+    var screens = pickedScreens();
     authErr('uErr', '');
     if (!isOwner()) { authErr('uErr', 'إضافة المستخدمين لصاحب المحل بس'); return; }
+    if (editMemberId) {
+      busy($('uAdd'), true, 'بيحفظ...');
+      AUTH.updateScreens(editMemberId, screens).then(function () {
+        busy($('uAdd'), false, 'ضيف الحساب');
+        resetUserForm();
+        renderUsers();
+        toast('اتحفظت الصلاحيات');
+      }).catch(function () {
+        authErr('uErr', 'مقدرتش أحفظ الصلاحيات — اتأكد من النت');
+        busy($('uAdd'), false, 'احفظ الصلاحيات');
+      });
+      return;
+    }
     busy($('uAdd'), true, 'بيضيف...');
     AUTH.freshToken().then(function (t) {
-      return AUTH.createAccount(u, p, name, 'owner', t);
+      return AUTH.createAccount(u, p, name, 'cashier', t, screens);
     }).then(function () {
-      $('uName').value = '';
-      $('uUser').value = '';
-      $('uPass').value = '';
+      resetUserForm();
       busy($('uAdd'), false, 'ضيف الحساب');
       renderUsers();
       toast('اتعمل حساب ' + (name || u));
@@ -2504,6 +2603,8 @@ function renderDamagedList() {
     });
     var uf = $('userForm');
     if (uf) uf.addEventListener('submit', addUser);
+    var ce = $('uCancelEdit');
+    if (ce) ce.addEventListener('click', function () { authErr('uErr', ''); resetUserForm(); });
     var lt = $('btnLogoutTop');
     if (lt) lt.addEventListener('click', function () {
       closeMenu();
@@ -2537,8 +2638,13 @@ function renderDamagedList() {
     hideAuth();
     init();
     if (!isOwner()) { var nu = $('navUsers'); if (nu) nu.hidden = true; }
-    AUTH.me().then(function () {
-      if (!isOwner()) { var nu2 = $('navUsers'); if (nu2) nu2.hidden = true; }
+    AUTH.me().then(function (row) {
+      if (row) {
+        MY_ROLE = row.role || 'owner';
+        if (MY_ROLE === 'owner') MY_SCREENS = ALL_SCREENS;
+        else MY_SCREENS = (row.screens && row.screens.length) ? row.screens : ALL_SCREENS;
+      }
+      applyScreens();
     }).catch(function () {});
   }
 
