@@ -1095,6 +1095,7 @@
   }
 
   var pinOnOk = null;
+  var menuOpenedAt = 0;
 
   function openPinGate(onOk) {
     pinOnOk = typeof onOk === 'function' ? onOk : null;
@@ -1143,6 +1144,7 @@
   function openMenu() {
     var m = pinEl('navMenu');
     if (!m) return;
+    menuOpenedAt = Date.now();
     m.hidden = false;
     var b = pinEl('menuBtn');
     if (b) b.setAttribute('aria-expanded', 'true');
@@ -1540,9 +1542,13 @@ function renderDamagedList() {
     if ($('navChangePin')) $('navChangePin').addEventListener('click', function () { closeMenu(); openPinChange(); });
     document.addEventListener('click', function (e) {
       if (!menuOpen()) return;
+      if (Date.now() - menuOpenedAt < 400) return;
       var m = pinEl('navMenu'), b = pinEl('menuBtn');
+      var pm = pinEl('pinModal'), cm = pinEl('pinChangeModal');
       if (m && m.contains(e.target)) return;
       if (b && b.contains(e.target)) return;
+      if (pm && pm.contains(e.target)) return;
+      if (cm && cm.contains(e.target)) return;
       closeMenu();
     });
 
