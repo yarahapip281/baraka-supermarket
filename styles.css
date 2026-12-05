@@ -404,3 +404,11 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 .stock-derived { font-size: 14px; font-weight: 700; color: #14452a; background: #eef7f0; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
 .stock-manual-label { font-size: 11px; color: #8a8f98; margin-bottom: 6px; }
 .p-pack { font-size: 12px; color: #2b4a6f; }
+
+/* ===== تغيير الباسورد ===== */
+.pin-gear{
+  position:absolute;left:10px;top:10px;
+  background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.4);
+  border-radius:10px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;
+}
+.pin-err{color:#b3261e;font-size:13px;font-weight:700;margin:6px 0 8px}
