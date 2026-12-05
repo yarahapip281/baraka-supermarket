@@ -1553,15 +1553,8 @@ function renderDamagedList() {
     $('repDayCount').textContent = String(sum.count);
     $('repDayProfit').textContent = profitText(sum);
 
-    var pay = $('repDayPay');
-    pay.textContent = '';
-    if (sum.count) {
-      var c = document.createElement('span');
-      c.textContent = 'نقدي: ' + money(sum.cash);
-      var v = document.createElement('span');
-      v.textContent = 'فودافون كاش: ' + money(sum.vodafone);
-      pay.appendChild(c); pay.appendChild(v);
-    }
+    $('repDayCash').textContent = money(sum.cash);
+    $('repDayWallet').textContent = money(sum.vodafone);
 
     var list = $('repSalesList');
     list.textContent = '';
@@ -1605,6 +1598,59 @@ function renderDamagedList() {
     });
 
     $('repEmpty').hidden = daySales.length > 0;
+  }
+
+
+  /* ===== قفل الشفت لوحده الساعة 12 بالليل ===== */
+  var shiftDay = dayKey(Date.now());
+  var shiftTimer = null;
+
+  function fillShiftClosed(day, sum) {
+    if (!$('shiftClosedDay')) return;
+    $('shiftClosedDay').textContent = dayLabel(day);
+    var body = $('shiftClosedBody');
+    body.textContent = '';
+    var rows = [
+      ['إجمالي المبيعات', money(sum.total)],
+      ['عدد الفواتير', String(sum.count)],
+      ['نقدي', money(sum.cash)],
+      ['فودافون كاش', money(sum.vodafone)],
+      ['المكسب', profitText(sum)]
+    ];
+    var tbl = document.createElement('div');
+    tbl.className = 'shift-totals';
+    rows.forEach(function (r) {
+      var line = document.createElement('div');
+      line.className = 'shift-line';
+      var a1 = document.createElement('span'); a1.textContent = r[0];
+      var b1 = document.createElement('strong'); b1.textContent = r[1];
+      line.appendChild(a1); line.appendChild(b1);
+      tbl.appendChild(line);
+    });
+    body.appendChild(tbl);
+    $('shiftClosedModal').hidden = false;
+  }
+
+  function closeShift(prevDay, showIt) {
+    var list = sales.filter(function (s) { return (s.day || dayKey(s.ts)) === prevDay; });
+    var sum = sumSales(list);
+    if (cart.length) { cart = []; renderCart(); }
+    if (showIt && sum.count) fillShiftClosed(prevDay, sum);
+    renderReports();
+  }
+
+  function checkShift() {
+    var today = dayKey(Date.now());
+    if (today === shiftDay) return;
+    var prev = shiftDay;
+    shiftDay = today;
+    closeShift(prev, !document.hidden);
+  }
+
+  function startShiftWatch() {
+    if (shiftTimer) return;
+    shiftTimer = setInterval(checkShift, 20000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkShift(); });
   }
 
   function renderSyncNote() {
@@ -1716,6 +1762,7 @@ function renderDamagedList() {
       $('repDate').value = dayKey(Date.now());
       $('repDate').addEventListener('change', renderReports);
     }
+    if ($('shiftClosedOk')) $('shiftClosedOk').addEventListener('click', function () { $('shiftClosedModal').hidden = true; });
     $('pinOk').addEventListener('click', submitPin);
     $('pinCancel').addEventListener('click', closePinGate);
     $('pcCancel').addEventListener('click', closePinChange);
@@ -1786,6 +1833,7 @@ function renderDamagedList() {
   function init() {
     bind();
     loadPinHash();
+    startShiftWatch();
     if (NAV_MODE === 'menu') {
       Array.prototype.forEach.call(document.querySelectorAll('.tab[data-view]'), function (t) {
         if (t.getAttribute('data-view') !== 'sale') t.hidden = true;
