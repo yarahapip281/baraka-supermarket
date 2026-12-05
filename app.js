@@ -120,8 +120,8 @@
 
   /* ===== تنقل بين الشاشات ===== */
   function showView(name, skipGate) {
-    if (name === 'users' && !skipGate && !pinUnlocked()) {
-      openPinGate(function () { showView('users', true); });
+    if (name === 'users' && !skipGate && !usersUnlocked()) {
+      openUsersGate(function () { showView('users', true); });
       return;
     }
     ['sale', 'products', 'stock', 'damaged', 'reports', 'users'].forEach(function (v) {
@@ -1536,6 +1536,96 @@
     e.hidden = !text;
   }
 
+  var pinMode = 'menu';
+  var USERS_ROW = 'userspin_';
+  var USERS_KEY = 'baraka_users_unlocked';
+
+  function usersUnlocked() {
+    try { return sessionStorage.getItem(USERS_KEY) === '1'; } catch (e) { return false; }
+  }
+  function markUsersUnlocked() {
+    try { sessionStorage.setItem(USERS_KEY, '1'); } catch (e) {}
+  }
+  function usersRowId() { return USERS_ROW + (pinCfg().shopId || 'shop'); }
+
+  function loadUsersHash() {
+    var cfg = pinCfg();
+    if (!cfg.url) return Promise.resolve('');
+    var url = cfg.url + '/rest/v1/settings?select=data&id=eq.' + encodeURIComponent(usersRowId());
+    return fetch(url, { headers: pinHeaders() }).then(function (r) {
+      if (!r.ok) throw new Error('settings_failed');
+      return r.json();
+    }).then(function (rows) {
+      var h = rows && rows[0] && rows[0].data && rows[0].data.hash;
+      USERS_HASH = h ? String(h).toLowerCase() : '';
+      return USERS_HASH;
+    }).catch(function () { return USERS_HASH || ''; });
+  }
+
+  function saveUsersHash(hash) {
+    var cfg = pinCfg();
+    var now = Date.now();
+    var body = [{ id: usersRowId(), shop_id: cfg.shopId, data: { hash: hash, updatedAt: now }, deleted: false, updated_at: now }];
+    var h = pinHeaders();
+    h.Prefer = 'resolution=merge-duplicates,return=minimal';
+    return fetch(cfg.url + '/rest/v1/settings?on_conflict=id', {
+      method: 'POST', headers: h, body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('save_failed');
+      USERS_HASH = hash;
+      return hash;
+    });
+  }
+
+  var USERS_HASH = '';
+
+  /* أول مرة: باسورد المستخدمين بيتحدد هنا. بعد كده أي حد بيفتح الشاشة لازم يكتبه. */
+  function openUsersGate(onOk) {
+    loadUsersHash().then(function (stored) {
+      if (!stored) {
+        var a = window.prompt('اعمل باسورد للمستخدمين (5 أرقام) — غير باسورد التلت نقاط');
+        if (a === null) return;
+        if (!/^\d{5}$/.test(String(a).trim())) { toast('الباسورد 5 أرقام'); return; }
+        var b = window.prompt('اكتبه تاني');
+        if (b === null) return;
+        if (String(b).trim() !== String(a).trim()) { toast('الباسورد مش زي بعضه'); return; }
+        sha256Hex(String(a).trim()).then(saveUsersHash).then(function () {
+          markUsersUnlocked();
+          if (onOk) onOk();
+        }).catch(function () { toast('مقدرتش أحفظ الباسورد — اتأكد من النت'); });
+        return;
+      }
+      pinMode = 'users';
+      openPinGate(function () { markUsersUnlocked(); if (onOk) onOk(); });
+    });
+  }
+
+  function changeUsersPin() {
+    loadUsersHash().then(function (stored) {
+      if (stored) {
+        var old = window.prompt('الباسورد القديم بتاع المستخدمين');
+        if (old === null) return;
+        return sha256Hex(String(old).trim()).then(function (h) {
+          if (h !== stored) { toast('الباسورد القديم غلط'); return null; }
+          return true;
+        });
+      }
+      return true;
+    }).then(function (ok) {
+      if (!ok) return;
+      var a = window.prompt('الباسورد الجديد بتاع المستخدمين (5 أرقام)');
+      if (a === null) return;
+      if (!/^\d{5}$/.test(String(a).trim())) { toast('الباسورد 5 أرقام'); return; }
+      var b = window.prompt('اكتبه تاني');
+      if (b === null) return;
+      if (String(b).trim() !== String(a).trim()) { toast('الباسورد مش زي بعضه'); return; }
+      sha256Hex(String(a).trim()).then(saveUsersHash).then(function () {
+        markUsersUnlocked();
+        toast('اتغير باسورد المستخدمين');
+      }).catch(function () { toast('مقدرتش أحفظ — اتأكد من النت'); });
+    });
+  }
+
   var pinOnOk = null;
   var menuOpenedAt = 0;
   var UNLOCK_KEY = 'baraka_unlocked';
@@ -1567,10 +1657,10 @@
     var val = inp ? String(inp.value || '').trim() : '';
     if (!/^\d{5}$/.test(val)) { pinErr('الباسورد 5 أرقام'); return; }
     pinErr('');
-    currentPinHash().then(function (stored) {
+    (pinMode === 'users' ? loadUsersHash() : currentPinHash()).then(function (stored) {
       return sha256Hex(val).then(function (h) {
         if (!stored || h !== stored) { pinErr('الباسورد غلط'); return; }
-        markUnlocked();
+        if (pinMode === 'users') { markUsersUnlocked(); } else { markUnlocked(); }
         var next = pinOnOk;
         pinOnOk = null;
         if (pinEl('pinModal')) pinEl('pinModal').hidden = true;
@@ -1605,6 +1695,7 @@
   function tapMenu() {
     if (menuOpen()) { closeMenu(); return; }
     if (pinUnlocked()) { openMenu(); return; }
+    pinMode = 'menu';
     openPinGate(openMenu);
   }
 
@@ -2401,6 +2492,10 @@ function renderDamagedList() {
     });
     var uf = $('userForm');
     if (uf) uf.addEventListener('submit', addUser);
+    var ut = $('btnUsersTop');
+    if (ut) ut.addEventListener('click', function () { closeMenu(); showView('users'); });
+    var cup = $('btnChangeUsersPin');
+    if (cup) cup.addEventListener('click', function () { changeUsersPin(); });
     var cp = $('btnChangePass');
     if (cp) cp.addEventListener('click', function () {
       var p1 = window.prompt('اكتب الباسورد الجديد بتاع حسابك (6 على الأقل)');
