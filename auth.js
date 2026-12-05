@@ -1,0 +1,208 @@
+/* =========================================================
+   auth.js — الدخول بحساب لكل تليفون
+   ---------------------------------------------------------
+   كل تليفون بيدخل بيوزر وباسورد. الحسابات على Supabase Auth
+   (الباسورد متشفّر على السيرفر، إحنا مش بنخزنه)، وجدول members
+   بيربط كل حساب بالمحل وبيقول اسمه وصلاحيته (owner / cashier).
+
+   - أول حساب في المحل = صاحب المحل، بيتعمل من شاشة الدخول
+     (زرار "أول مرة؟ اعمل حساب صاحب المحل").
+   - باقي الحسابات صاحب المحل بيعملها من جوه البرنامج (شاشة المستخدمين).
+   - بعد أول دخول، التليفون بيفضل شغال من غير نت (الجلسة محفوظة محليًا).
+   ========================================================= */
+(function () {
+  'use strict';
+
+  var CFG = window.BARAKA_SUPABASE || {};
+  var DOMAIN = 'baraka-shop.app';        /* اليوزر بيتحول لإيميل داخلي، مفيش بريد بيتبعت */
+  var SKEY = 'baraka_session_v1';
+
+  function emailFor(u) { return String(u || '').trim().toLowerCase() + '@' + DOMAIN; }
+  function normUser(u) { return String(u || '').trim().toLowerCase(); }
+  function validUser(u) { return /^[a-z0-9._-]{3,20}$/.test(normUser(u)); }
+
+  function readSession() {
+    try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { return null; }
+  }
+  function writeSession(s) {
+    try { localStorage.setItem(SKEY, JSON.stringify(s)); } catch (e) {}
+  }
+  function clearSession() {
+    try { localStorage.removeItem(SKEY); } catch (e) {}
+  }
+
+  function api(path, opts) {
+    opts = opts || {};
+    var h = { 'apikey': CFG.anonKey };
+    if (opts.body) h['Content-Type'] = 'application/json';
+    if (opts.token) h['Authorization'] = 'Bearer ' + opts.token;
+    if (opts.headers) Object.keys(opts.headers).forEach(function (k) { h[k] = opts.headers[k]; });
+    return fetch(CFG.url + path, {
+      method: opts.method || 'GET',
+      headers: h,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null;
+        try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) {
+          var msg = (j && (j.error_description || j.msg || j.message || j.error)) || ('خطأ ' + r.status);
+          var err = new Error(msg);
+          err.status = r.status;
+          err.code = j && (j.error_code || j.code);
+          err.body = j;
+          throw err;
+        }
+        return j;
+      });
+    });
+  }
+
+  function sessionFrom(j, username) {
+    return {
+      token: j.access_token,
+      refresh: j.refresh_token,
+      exp: Date.now() + (Number(j.expires_in || 3600) * 1000),
+      uid: (j.user && j.user.id) || '',
+      username: normUser(username)
+    };
+  }
+
+  /* ---------- الدخول ---------- */
+  function signIn(username, password) {
+    if (!validUser(username)) return Promise.reject(new Error('اليوزر بحروف إنجليزي وأرقام من 3 لـ 20 حرف'));
+    if (!password || String(password).length < 6) return Promise.reject(new Error('الباسورد 6 حروف أو أرقام على الأقل'));
+    return api('/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      body: { email: emailFor(username), password: String(password) }
+    }).then(function (j) {
+      var s = sessionFrom(j, username);
+      writeSession(s);
+      return me(true).catch(function () { return s; }).then(function (m) {
+        return { session: s, me: m };
+      });
+    }, function (err) {
+      if (err && (err.code === 'invalid_credentials' || err.status === 400)) {
+        throw new Error('اليوزر أو الباسورد غلط');
+      }
+      throw err;
+    });
+  }
+
+  /* ---------- إنشاء حساب ---------- */
+  /* ownerToken موجود = صاحب المحل بيضيف حساب من جوه البرنامج.
+     من غيره = أول حساب في المحل (صاحب المحل بيعمله بنفسه). */
+  function createAccount(username, password, name, role, ownerToken) {
+    if (!validUser(username)) return Promise.reject(new Error('اليوزر بحروف إنجليزي وأرقام من 3 لـ 20 حرف'));
+    if (!password || String(password).length < 6) return Promise.reject(new Error('الباسورد 6 حروف أو أرقام على الأقل'));
+    var newUser = null;
+    return api('/auth/v1/signup', {
+      method: 'POST',
+      body: { email: emailFor(username), password: String(password) }
+    }).then(function (j) {
+      newUser = j && j.user;
+      if (!newUser || !newUser.id) throw new Error('مقدرتش أعمل الحساب');
+      var row = {
+        id: newUser.id,
+        shop_id: CFG.shopId,
+        username: normUser(username),
+        name: String(name || '').trim() || normUser(username),
+        role: role === 'owner' ? 'owner' : 'cashier'
+      };
+      /* الإدخال بيتعمل بتوكن صاحب المحل (أو بتوكن الحساب الجديد وقت أول حساب) */
+      var token = ownerToken || j.access_token;
+      return api('/rest/v1/members', {
+        method: 'POST',
+        token: token,
+        body: row,
+        headers: { 'Prefer': 'return=minimal' }
+      }).catch(function (err) {
+        if (err && (err.status === 401 || err.status === 403 || (err.body && err.body.code === '42501'))) {
+          throw new Error('مقدرتش أضيف الحساب للمحل — يمكن المحل فيه حساب صاحب المحل بالفعل');
+        }
+        if (err && err.body && err.body.code === '23505') {
+          throw new Error('اليوزر ده موجود بالفعل');
+        }
+        throw err;
+      }).then(function () {
+        return { id: newUser.id, username: normUser(username), name: row.name, role: row.role };
+      });
+    }, function (err) {
+      var m = String((err && err.message) || '');
+      if (/already|registered|exists/i.test(m)) throw new Error('اليوزر ده موجود بالفعل، اختار يوزر تاني');
+      if (/password/i.test(m)) throw new Error('الباسورد ضعيف، خليه 6 حروف أو أرقام على الأقل');
+      throw err;
+    });
+  }
+
+  /* ---------- التوكن ---------- */
+  function freshToken() {
+    var s = readSession();
+    if (!s || !s.token) return Promise.reject(new Error('مفيش دخول'));
+    if (s.exp && s.exp - 60000 > Date.now()) return Promise.resolve(s.token);
+    if (!s.refresh) return Promise.resolve(s.token);
+    return api('/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      body: { refresh_token: s.refresh }
+    }).then(function (j) {
+      var ns = sessionFrom(j, s.username);
+      ns.uid = ns.uid || s.uid;
+      writeSession(ns);
+      return ns.token;
+    }, function () { return s.token; });
+  }
+
+  /* ---------- بياناتي من جدول members ---------- */
+  function me(skipCache) {
+    var s = readSession();
+    if (!s || !s.uid) return Promise.reject(new Error('مفيش دخول'));
+    return freshToken().then(function (t) {
+      return api('/rest/v1/members?select=id,username,name,role&id=eq.' + encodeURIComponent(s.uid), { token: t });
+    }).then(function (rows) {
+      var row = (rows && rows[0]) || null;
+      if (row) {
+        s.name = row.name; s.role = row.role; s.username = row.username;
+        writeSession(s);
+      }
+      return row;
+    });
+  }
+
+  function listMembers() {
+    return freshToken().then(function (t) {
+      return api('/rest/v1/members?select=id,username,name,role,created_at&order=created_at.asc', { token: t });
+    });
+  }
+
+  /* تغيير باسورد الحساب الحالي */
+  function changePassword(newPassword) {
+    if (!newPassword || String(newPassword).length < 6) return Promise.reject(new Error('الباسورد 6 حروف أو أرقام على الأقل'));
+    return freshToken().then(function (t) {
+      return api('/auth/v1/user', { method: 'PUT', token: t, body: { password: String(newPassword) } });
+    }).then(function () { return true; });
+  }
+
+  function signOut() {
+    var s = readSession();
+    clearSession();
+    if (s && s.token) {
+      api('/auth/v1/logout', { method: 'POST', token: s.token }).catch(function () {});
+    }
+    return Promise.resolve(true);
+  }
+
+  function session() { return readSession(); }
+
+  window.BarakaAuth = {
+    emailFor: emailFor,
+    validUser: validUser,
+    session: session,
+    signIn: signIn,
+    createAccount: createAccount,
+    freshToken: freshToken,
+    me: me,
+    listMembers: listMembers,
+    changePassword: changePassword,
+    signOut: signOut
+  };
+})();
