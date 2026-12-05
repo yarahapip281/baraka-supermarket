@@ -1551,6 +1551,22 @@ function renderDamagedList() {
       b.addEventListener('click', function () { showView(b.getAttribute('data-view')); });
     });
     if ($('navChangePin')) $('navChangePin').addEventListener('click', function () { closeMenu(); openPinChange(); });
+
+    /* عين إظهار الباسورد */
+    function bindEye(btnId, inputId) {
+      var b = pinEl(btnId), i = pinEl(inputId);
+      if (!b || !i) return;
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        var show = i.type === 'password';
+        i.type = show ? 'text' : 'password';
+        b.classList.toggle('on', show);
+        b.setAttribute('aria-pressed', show ? 'true' : 'false');
+        i.focus();
+      });
+    }
+    bindEye('pinEye', 'pinNew');
+    bindEye('pcEye', 'pcNew');
     document.addEventListener('click', function (e) {
       if (!menuOpen()) return;
       if (Date.now() - menuOpenedAt < 400) return;
