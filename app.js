@@ -120,7 +120,7 @@
 
   /* ===== تنقل بين الشاشات ===== */
   function showView(name, skipGate) {
-    ['sale', 'products', 'stock', 'damaged', 'reports'].forEach(function (v) {
+    ['sale', 'products', 'stock', 'damaged', 'reports', 'users'].forEach(function (v) {
       var sec = $('view-' + v);
       if (sec) sec.hidden = (v !== name);
     });
@@ -132,6 +132,7 @@
     if (name === 'stock') renderStockList();
     if (name === 'damaged') renderDamagedList();
     if (name === 'reports') renderReports();
+    if (name === 'users') renderUsers();
     if (name === 'sale') { renderOutList(); $('saleName').focus(); }
     closeMenu();
     window.scrollTo(0, 0);
@@ -1536,7 +1537,7 @@
   var UNLOCK_KEY = 'baraka_unlocked';
 
   function pinUnlocked() {
-    try { return sessionStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { return false; }
+    return true; /* الدخول بقى بيوزر وباسورد من شاشة الدخول */
   }
 
   function markUnlocked() {
@@ -2250,6 +2251,170 @@ function renderDamagedList() {
     DB.subscribe(function () { refreshAndRender(); });
   }
 
+
+  /* ===== الدخول والحسابات ===== */
+  var AUTH = window.BarakaAuth;
+
+  function authErr(id, msg) {
+    var el = $(id);
+    if (!el) return;
+    if (!msg) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.textContent = msg;
+  }
+  function busy(btn, on, label) {
+    if (!btn) return;
+    btn.disabled = !!on;
+    if (label) btn.textContent = label;
+  }
+  function showAuth() { var s = $('authScreen'); if (s) s.hidden = false; }
+  function hideAuth() { var s = $('authScreen'); if (s) s.hidden = true; }
+
+  function doLogin(e) {
+    if (e) e.preventDefault();
+    var u = $('loginUser').value.trim();
+    var p = $('loginPass').value;
+    authErr('loginErr', '');
+    busy($('loginBtn'), true, 'بيدخل...');
+    AUTH.signIn(u, p).then(function () {
+      location.reload();
+    }).catch(function (err) {
+      authErr('loginErr', (err && err.message) ? err.message : 'مقدرتش أدخل');
+      busy($('loginBtn'), false, 'دخول');
+    });
+  }
+
+  function doRegister(e) {
+    if (e) e.preventDefault();
+    var name = $('regName').value.trim();
+    var u = $('regUser').value.trim();
+    var p = $('regPass').value;
+    var p2 = $('regPass2').value;
+    authErr('regErr', '');
+    if (p !== p2) { authErr('regErr', 'الباسورد مش زي بعضه'); return; }
+    busy($('regBtn'), true, 'بيعمل الحساب...');
+    AUTH.createAccount(u, p, name, 'owner', null).then(function () {
+      return AUTH.signIn(u, p);
+    }).then(function () {
+      location.reload();
+    }).catch(function (err) {
+      authErr('regErr', (err && err.message) ? err.message : 'مقدرتش أعمل الحساب');
+      busy($('regBtn'), false, 'اعمل الحساب وادخل');
+    });
+  }
+
+  /* الأربعة (وأي تليفون تاني) زي بعض: مفيش صلاحيات مختلفة */
+  function isOwner() { return true; }
+
+  function renderUsers() {
+    var list = $('usersList');
+    if (!list) return;
+    list.textContent = '';
+    if (!isOwner()) {
+      var li0 = document.createElement('li');
+      li0.className = 'user-row';
+      li0.textContent = 'المستخدمين لصاحب المحل بس';
+      list.appendChild(li0);
+      var f0 = $('userForm'); if (f0) f0.hidden = true;
+      return;
+    }
+    var f = $('userForm'); if (f) f.hidden = false;
+    AUTH.listMembers().then(function (rows) {
+      (rows || []).forEach(function (m) {
+        var li = document.createElement('li');
+        li.className = 'user-row';
+        var n = document.createElement('div');
+        n.className = 'user-name';
+        n.textContent = m.name || m.username;
+        var sub = document.createElement('div');
+        sub.className = 'user-sub';
+        sub.textContent = '@' + m.username;
+        li.appendChild(n);
+        li.appendChild(sub);
+        list.appendChild(li);
+      });
+      if (!rows || !rows.length) {
+        var li2 = document.createElement('li');
+        li2.className = 'user-row';
+        li2.textContent = 'مفيش حسابات لسه';
+        list.appendChild(li2);
+      }
+    }).catch(function () {
+      list.textContent = '';
+      var li3 = document.createElement('li');
+      li3.className = 'user-row';
+      li3.textContent = 'مقدرتش أجيب المستخدمين — اتأكد من النت';
+      list.appendChild(li3);
+    });
+  }
+
+  function addUser(e) {
+    if (e) e.preventDefault();
+    var name = $('uName').value.trim();
+    var u = $('uUser').value.trim();
+    var p = $('uPass').value;
+    authErr('uErr', '');
+    if (!isOwner()) { authErr('uErr', 'إضافة المستخدمين لصاحب المحل بس'); return; }
+    busy($('uAdd'), true, 'بيضيف...');
+    AUTH.freshToken().then(function (t) {
+      return AUTH.createAccount(u, p, name, 'owner', t);
+    }).then(function () {
+      $('uName').value = '';
+      $('uUser').value = '';
+      $('uPass').value = '';
+      busy($('uAdd'), false, 'ضيف الحساب');
+      renderUsers();
+      toast('اتعمل حساب ' + (name || u));
+    }).catch(function (err) {
+      authErr('uErr', (err && err.message) ? err.message : 'مقدرتش أضيف الحساب');
+      busy($('uAdd'), false, 'ضيف الحساب');
+    });
+  }
+
+  function bindAuth() {
+    /* أول حساب في المحل بيبقى باسم صاحب المحل: osama */
+    if ($('regUser')) {
+      $('regUser').value = 'osama';
+      $('regUser').readOnly = true;
+    }
+    var lf = $('loginForm');
+    if (lf) lf.addEventListener('submit', doLogin);
+    var rf = $('registerForm');
+    if (rf) rf.addEventListener('submit', doRegister);
+    var sr = $('showRegister');
+    if (sr) sr.addEventListener('click', function () {
+      $('loginForm').hidden = true;
+      sr.hidden = true;
+      $('registerForm').hidden = false;
+      if ($('regName')) $('regName').focus();
+    });
+    var bl = $('backLogin');
+    if (bl) bl.addEventListener('click', function () {
+      $('registerForm').hidden = true;
+      $('showRegister').hidden = false;
+      $('loginForm').hidden = false;
+      if ($('loginUser')) $('loginUser').focus();
+    });
+    var uf = $('userForm');
+    if (uf) uf.addEventListener('submit', addUser);
+    var lo = $('btnLogout');
+    if (lo) lo.addEventListener('click', function () {
+      AUTH.signOut().then(function () { location.reload(); });
+    });
+  }
+
+  function boot() {
+    bindAuth();
+    var s = (AUTH && AUTH.session) ? AUTH.session() : null;
+    if (!s || !s.token) { showAuth(); return; }
+    hideAuth();
+    init();
+    if (!isOwner()) { var nu = $('navUsers'); if (nu) nu.hidden = true; }
+    AUTH.me().then(function () {
+      if (!isOwner()) { var nu2 = $('navUsers'); if (nu2) nu2.hidden = true; }
+    }).catch(function () {});
+  }
+
   function init() {
     bind();
     loadPinHash();
@@ -2263,6 +2428,6 @@ function renderDamagedList() {
     refreshAndRender().then(function () { showView('sale'); });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
