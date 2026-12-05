@@ -2504,6 +2504,11 @@ function renderDamagedList() {
     });
     var uf = $('userForm');
     if (uf) uf.addEventListener('submit', addUser);
+    var lt = $('btnLogoutTop');
+    if (lt) lt.addEventListener('click', function () {
+      closeMenu();
+      AUTH.signOut().then(function () { location.reload(); });
+    });
     var ut = $('btnUsersTop');
     if (ut) ut.addEventListener('click', function () { closeMenu(); showView('users'); });
     var cup = $('btnChangeUsersPin');
