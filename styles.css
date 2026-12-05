@@ -432,3 +432,13 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
   cursor:pointer;font-family:inherit;
 }
 .nav-item:active{background:#eef5ef}
+
+/* ===== عين إظهار الباسورد ===== */
+.pin-wrap{position:relative;display:block}
+.pin-wrap input{width:100%;padding-left:46px}
+.eye{
+  position:absolute;left:6px;top:50%;transform:translateY(-50%);
+  background:transparent;border:0;font-size:18px;line-height:1;
+  padding:8px;cursor:pointer;opacity:.55;font-family:inherit;
+}
+.eye.on{opacity:1}
