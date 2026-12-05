@@ -215,14 +215,74 @@
     return 1;
   }
 
-  /* سعر العلبة أو الكرتونة = سعر الوحدة × عدد الوحدات فيها.
-     الأسعار في الأصناف (بيع وجملة) كلها للوحدة الواحدة. */
-  function unitPriceOf(p, u, field) {
-    var mult = unitMultiplier(p, u);
-    if (!mult) return null;
-    var base = field === 'wholesale' ? p.wholesale : p.price;
-    if (base == null || base === '') return null;
-    return Math.round(num(base) * mult * 100) / 100;
+  /* أسعار الكرتونة والعلبة والوحدة: هو بيكتب اللي يعرفه،
+     والبرنامج بيحسب الباقي من تركيبة الصنف. */
+  function packCounts(pc, pb) {
+    var perBox = Number(pb) > 0 ? Number(pb) : 0;
+    var boxes = Number(pc) > 0 ? Number(pc) : 0;
+    return { unit: 1, box: perBox, carton: (perBox > 0 && boxes > 0) ? perBox * boxes : 0 };
+  }
+
+  var PRICE_FIELDS = {
+    sell: { carton: 'pPriceCarton', box: 'pPriceBox', unit: 'pPrice' },
+    whole: { carton: 'pWholeCarton', box: 'pWholeBox', unit: 'pWholesale' }
+  };
+  var priceAuto = false;
+
+  function syncPriceLevels(kind, level) {
+    if (priceAuto) return;
+    var fields = PRICE_FIELDS[kind];
+    if (!fields) return;
+    var src = $(fields[level]);
+    if (!src) return;
+    var raw = src.value.trim();
+    var counts = packCounts($('pPerCarton').value, $('pPerBox').value);
+    if (raw === '' || !isFinite(parseFloat(raw)) || !(counts[level] > 0)) return;
+    var perUnit = parseFloat(raw) / counts[level];
+    if (!isFinite(perUnit) || perUnit <= 0) return;
+    priceAuto = true;
+    ['carton', 'box', 'unit'].forEach(function (lv) {
+      if (lv === level) return;
+      var el = $(fields[lv]);
+      if (!el || !(counts[lv] > 0)) return;
+      el.value = String(Math.round(perUnit * counts[lv] * 100) / 100);
+    });
+    priceAuto = false;
+  }
+
+  function refreshPriceFromUnit() {
+    syncPriceLevels('sell', 'unit');
+    syncPriceLevels('whole', 'unit');
+  }
+
+  function numOrNull(v) {
+    var str = String(v == null ? '' : v).trim();
+    if (str === '') return null;
+    var n = parseFloat(str);
+    if (!isFinite(n) || n < 0) return null;
+    return Math.round(n * 100) / 100;
+  }
+
+  /* سعر المستوى اللي هيتباع بيه (كرتونة/علبة/وحدة)، ولو مش متسجل نرجع لسعر الوحدة */
+  function levelPrice(p, u, kind) {
+    var keys = kind === 'whole'
+      ? { carton: 'wholesaleCarton', box: 'wholesaleBox', unit: 'wholesale' }
+      : { carton: 'priceCarton', box: 'priceBox', unit: 'price' };
+    var v = p ? p[keys[u]] : null;
+    if (v == null || v === '') v = p ? p[keys.unit] : null;
+    return Number(v) || 0;
+  }
+
+  function unitSellPrice(p, u) {
+    var per = unitMultiplier(p, u) || 1;
+    return Math.round(levelPrice(p, u, 'sell') / per * 10000) / 10000;
+  }
+
+  function unitWholePrice(p, u) {
+    if (!p) return null;
+    if (p.wholesale == null && p.wholesaleBox == null && p.wholesaleCarton == null) return null;
+    var per = unitMultiplier(p, u) || 1;
+    return Math.round(levelPrice(p, u, 'whole') / per * 10000) / 10000;
   }
 
   function lineUnits(l) {
@@ -248,8 +308,8 @@
       key: key,
       productId: product.id,
       name: product.name,
-      price: num(product.price),
-      wholesale: product.wholesale != null ? num(product.wholesale) : null,
+      price: unitSellPrice(product, u),
+      wholesale: unitWholePrice(product, u),
       unit: u,
       unitLabel: unitLabelOf(u),
       mult: mult,
@@ -349,7 +409,7 @@
       b.classList.toggle('active', u === 'unit');
       var sp = b.querySelector('.unit-price');
       if (sp) {
-        var up = b.disabled ? null : unitPriceOf(p, u, 'price');
+        var up = b.disabled ? null : levelPrice(p, u, 'sell');
         sp.textContent = up != null ? money(up) : '';
       }
     });
@@ -363,7 +423,7 @@
     $('pickQty').textContent = String(pickedQty);
     var mult = unitMultiplier(pickedProduct, pickedUnit);
     var units = pickedQty * (mult || 1);
-    var total = num(pickedProduct.price) * units;
+    var total = num(levelPrice(pickedProduct, pickedUnit, 'sell')) * pickedQty;
     var txt;
     if (pickedUnit === 'unit') txt = units + ' وحدة · ' + money(total);
     else txt = pickedQty + ' ' + unitLabelOf(pickedUnit) + ' = ' + units + ' وحدة · ' + money(total);
@@ -629,34 +689,7 @@
       if (packRemainder > 0) txt += ' (منهم ' + packRemainder + ' وحدة زيادة من العدد القديم)';
     }
     hint.textContent = txt;
-    updatePriceHint();
-  }
-
-  /* أسعار العلبة والكرتونة المشتقة من سعر الوحدة (بيع وجملة) */
-  function updatePriceHint() {
-    var hint = $('priceHint');
-    if (!hint) return;
-    var sell = $('pPrice').value.trim();
-    var whole = $('pWholesale').value.trim();
-    if (sell === '' && whole === '') { hint.textContent = ''; return; }
-    var pc = parseInt($('pPerCarton').value, 10);
-    var pb = parseInt($('pPerBox').value, 10);
-    var hasBox = isFinite(pb) && pb > 0;
-    var hasCarton = hasBox && isFinite(pc) && pc > 0;
-    var parts = [];
-    function addLine(label, units) {
-      var bits = [];
-      if (sell !== '') bits.push('بيع ' + money(num(sell) * units));
-      if (whole !== '') bits.push('جملة ' + money(num(whole) * units));
-      if (bits.length) parts.push(label + ' (' + units + ' وحدة): ' + bits.join(' · '));
-    }
-    if (hasBox) addLine('العلبة', pb);
-    if (hasCarton) addLine('الكرتونة', pc * pb);
-    if (!parts.length) {
-      hint.textContent = 'الأسعار للوحدة الواحدة. حدّد العلبة فيها كام وحدة عشان يظهر سعر العلبة والكرتونة.';
-      return;
-    }
-    hint.textContent = 'الأسعار للوحدة الواحدة' + '\n' + parts.join('\n');
+    refreshPriceFromUnit();
   }
 
   function resetProductForm() {
@@ -665,12 +698,15 @@
     $('pName').value = '';
     $('pPrice').value = '';
     $('pWholesale').value = '';
+    $('pPriceBox').value = '';
+    $('pPriceCarton').value = '';
+    $('pWholeBox').value = '';
+    $('pWholeCarton').value = '';
     $('pCartonsCount').value = '';
     $('pPerCarton').value = '';
     $('pPerBox').value = '';
     packRemainder = 0;
     if ($('packHint')) $('packHint').textContent = '';
-    if ($('priceHint')) $('priceHint').textContent = '';
     $('pCode').value = '';
     $('pProdDate').value = '';
     $('pExpDate').value = '';
@@ -691,6 +727,15 @@
     $('pName').value = p.name || '';
     $('pPrice').value = p.price != null ? String(p.price) : '';
     $('pWholesale').value = p.wholesale != null ? String(p.wholesale) : '';
+    var counts0 = packCounts(p.perCarton, p.perBox);
+    $('pPriceBox').value = p.priceBox != null ? String(p.priceBox)
+      : (p.price != null && counts0.box > 0 ? String(Math.round(num(p.price) * counts0.box * 100) / 100) : '');
+    $('pPriceCarton').value = p.priceCarton != null ? String(p.priceCarton)
+      : (p.price != null && counts0.carton > 0 ? String(Math.round(num(p.price) * counts0.carton * 100) / 100) : '');
+    $('pWholeBox').value = p.wholesaleBox != null ? String(p.wholesaleBox)
+      : (p.wholesale != null && counts0.box > 0 ? String(Math.round(num(p.wholesale) * counts0.box * 100) / 100) : '');
+    $('pWholeCarton').value = p.wholesaleCarton != null ? String(p.wholesaleCarton)
+      : (p.wholesale != null && counts0.carton > 0 ? String(Math.round(num(p.wholesale) * counts0.carton * 100) / 100) : '');
     $('pPerCarton').value = p.perCarton != null ? String(p.perCarton) : '';
     $('pPerBox').value = p.perBox != null ? String(p.perBox) : '';
     if (p.stock != null) {
@@ -764,13 +809,14 @@
       }
       var pbU = Number(p.perBox) || 0;
       var pcU = Number(p.perCarton) || 0;
+      var hasWhole = p.wholesale != null || p.wholesaleBox != null || p.wholesaleCarton != null;
       if (p.price != null && pbU > 0) {
         var deriv = document.createElement('span');
         deriv.className = 'p-deriv';
         var dparts = [];
-        dparts.push('علبة: بيع ' + money(num(p.price) * pbU) + (p.wholesale != null ? ' · جملة ' + money(num(p.wholesale) * pbU) : ''));
+        dparts.push('علبة: بيع ' + money(levelPrice(p, 'box', 'sell')) + (hasWhole ? ' · جملة ' + money(levelPrice(p, 'box', 'whole')) : ''));
         if (pcU > 0) {
-          dparts.push('كرتونة: بيع ' + money(num(p.price) * pbU * pcU) + (p.wholesale != null ? ' · جملة ' + money(num(p.wholesale) * pbU * pcU) : ''));
+          dparts.push('كرتونة: بيع ' + money(levelPrice(p, 'carton', 'sell')) + (hasWhole ? ' · جملة ' + money(levelPrice(p, 'carton', 'whole')) : ''));
         }
         deriv.textContent = dparts.join(' · ');
         meta.appendChild(deriv);
@@ -916,6 +962,17 @@
       return;
     }
 
+    var pricePairs = [['pPriceCarton', 'سعر بيع الكرتونة'], ['pPriceBox', 'سعر بيع العلبة'], ['pWholeCarton', 'سعر جملة الكرتونة'], ['pWholeBox', 'سعر جملة العلبة']];
+    for (var pi = 0; pi < pricePairs.length; pi++) {
+      var praw = $(pricePairs[pi][0]).value.trim();
+      if (praw !== '' && (!isFinite(parseFloat(praw)) || parseFloat(praw) < 0)) {
+        err.textContent = 'اكتب ' + pricePairs[pi][1] + ' صح';
+        err.hidden = false;
+        $(pricePairs[pi][0]).focus();
+        return;
+      }
+    }
+
     var cartonsRaw = $('pCartonsCount').value.trim();
     if (cartonsRaw !== '' && (!isFinite(parseFloat(cartonsRaw)) || parseFloat(cartonsRaw) < 0)) {
       err.textContent = 'اكتب عدد الكراتين صح';
@@ -950,7 +1007,11 @@
     var record = {
       name: name,
       price: price,
+      priceBox: numOrNull($('pPriceBox').value),
+      priceCarton: numOrNull($('pPriceCarton').value),
       wholesale: wholesale,
+      wholesaleBox: numOrNull($('pWholeBox').value),
+      wholesaleCarton: numOrNull($('pWholeCarton').value),
       stock: stockNow,
       perCarton: perCarton,
       perBox: perBox,
@@ -1821,9 +1882,10 @@ function renderDamagedList() {
       var el = $(id);
       if (el) el.addEventListener('input', updatePackHint);
     });
-    ['pPrice', 'pWholesale'].forEach(function (id) {
-      var el = $(id);
-      if (el) el.addEventListener('input', updatePriceHint);
+    [['pPriceCarton', 'sell', 'carton'], ['pPriceBox', 'sell', 'box'], ['pPrice', 'sell', 'unit'],
+     ['pWholeCarton', 'whole', 'carton'], ['pWholeBox', 'whole', 'box'], ['pWholesale', 'whole', 'unit']].forEach(function (spec) {
+      var el = $(spec[0]);
+      if (el) el.addEventListener('input', function () { syncPriceLevels(spec[1], spec[2]); });
     });
     $('pPhoto').addEventListener('change', function (ev) {
       var file = ev.target.files && ev.target.files[0];
