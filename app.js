@@ -120,10 +120,6 @@
 
   /* ===== تنقل بين الشاشات ===== */
   function showView(name, skipGate) {
-    if (!skipGate && name !== 'sale' && PIN_VIEWS[name]) {
-      openPinGate(name);
-      return;
-    }
     ['sale', 'products', 'stock', 'damaged', 'reports'].forEach(function (v) {
       var sec = $('view-' + v);
       if (sec) sec.hidden = (v !== name);
@@ -137,8 +133,7 @@
     if (name === 'damaged') renderDamagedList();
     if (name === 'reports') renderReports();
     if (name === 'sale') $('saleName').focus();
-    var gear = pinEl('pinChangeBtn');
-    if (gear) gear.hidden = !PIN_VIEWS[name];
+    closeMenu();
     window.scrollTo(0, 0);
   }
 
@@ -1015,6 +1010,7 @@
 
   /* ===== باسورد الشاشات ===== */
   /* ===== باسورد الشاشات ===== */
+  var NAV_MODE = 'menu'; /* 'menu' = قائمة التلت نقاط، 'tabs' = الشريط تحت */
   var PIN_VIEWS = { products: 1, stock: 1, damaged: 1, reports: 1 };
   var pinAfter = null;
   var PIN_HASH = null;
@@ -1098,19 +1094,19 @@
     e.hidden = !text;
   }
 
-  function openPinGate(view, title) {
-    pinAfter = view || null;
+  var pinOnOk = null;
+
+  function openPinGate(onOk) {
+    pinOnOk = typeof onOk === 'function' ? onOk : null;
     pinErr('');
     var inp = pinEl('pinNew');
     if (inp) inp.value = '';
-    if (pinEl('pinTitle')) pinEl('pinTitle').textContent = title || 'الباسورد';
-    if (pinEl('pinSub')) pinEl('pinSub').textContent = 'اكتب الباسورد عشان تفتح الشاشة';
     if (pinEl('pinModal')) pinEl('pinModal').hidden = false;
     if (inp) setTimeout(function () { inp.focus(); }, 60);
   }
 
   function closePinGate() {
-    pinAfter = null;
+    pinOnOk = null;
     if (pinEl('pinModal')) pinEl('pinModal').hidden = true;
   }
 
@@ -1122,11 +1118,39 @@
     currentPinHash().then(function (stored) {
       return sha256Hex(val).then(function (h) {
         if (!stored || h !== stored) { pinErr('الباسورد غلط'); return; }
-        var next = pinAfter;
-        closePinGate();
-        if (next) showView(next, true);
+        var next = pinOnOk;
+        pinOnOk = null;
+        if (pinEl('pinModal')) pinEl('pinModal').hidden = true;
+        if (inp) inp.value = '';
+        if (next) next();
       });
     }).catch(function () { pinErr('مش عارف أتأكد، جرب تاني'); });
+  }
+
+  /* ===== قائمة التلت نقاط (الشاشات المقفولة) ===== */
+  function menuOpen() {
+    var m = pinEl('navMenu');
+    return !!(m && !m.hidden);
+  }
+
+  function closeMenu() {
+    var m = pinEl('navMenu');
+    if (m) m.hidden = true;
+    var b = pinEl('menuBtn');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  }
+
+  function openMenu() {
+    var m = pinEl('navMenu');
+    if (!m) return;
+    m.hidden = false;
+    var b = pinEl('menuBtn');
+    if (b) b.setAttribute('aria-expanded', 'true');
+  }
+
+  function tapMenu() {
+    if (menuOpen()) { closeMenu(); return; }
+    openPinGate(openMenu);
   }
 
   function openPinChange() {
@@ -1508,6 +1532,20 @@ function renderDamagedList() {
       t.addEventListener('click', function () { showView(t.getAttribute('data-view')); });
     });
 
+    /* تلت النقاط */
+    if ($('menuBtn')) $('menuBtn').addEventListener('click', tapMenu);
+    Array.prototype.forEach.call(document.querySelectorAll('.nav-item[data-view]'), function (b) {
+      b.addEventListener('click', function () { showView(b.getAttribute('data-view')); });
+    });
+    if ($('navChangePin')) $('navChangePin').addEventListener('click', function () { closeMenu(); openPinChange(); });
+    document.addEventListener('click', function (e) {
+      if (!menuOpen()) return;
+      var m = pinEl('navMenu'), b = pinEl('menuBtn');
+      if (m && m.contains(e.target)) return;
+      if (b && b.contains(e.target)) return;
+      closeMenu();
+    });
+
     /* البيع — خانة الاسم */
     $('saleName').addEventListener('input', renderSaleSuggestions);
     $('saleName').addEventListener('keydown', function (e) {
@@ -1553,7 +1591,6 @@ function renderDamagedList() {
     $('shiftClose').addEventListener('click', function () { $('shiftModal').hidden = true; });
     $('pinOk').addEventListener('click', submitPin);
     $('pinCancel').addEventListener('click', closePinGate);
-    $('pinChangeBtn').addEventListener('click', openPinChange);
     $('pcCancel').addEventListener('click', closePinChange);
     $('pcSave').addEventListener('click', savePinChange);
     $('pinNew').addEventListener('keydown', function (e) {
@@ -1613,6 +1650,11 @@ function renderDamagedList() {
   function init() {
     bind();
     loadPinHash();
+    if (NAV_MODE === 'menu') {
+      Array.prototype.forEach.call(document.querySelectorAll('.tab[data-view]'), function (t) {
+        if (t.getAttribute('data-view') !== 'sale') t.hidden = true;
+      });
+    }
     setDamageKind('تالف');
     refreshAndRender().then(function () { showView('sale'); });
   }
