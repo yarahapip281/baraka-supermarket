@@ -25,16 +25,29 @@
 
   <!-- ============ شاشة البيع ============ -->
   <section id="view-sale" class="view">
-    <div class="search-wrap">
-      <input id="saleSearch" class="search-input" type="text" autocomplete="off"
-             inputmode="text" enterkeyhint="done"
-             placeholder="اكتب اسم الصنف أو كود الباركود">
-      <button id="scanBtn" class="icon-btn" type="button" aria-label="مسح الباركود بالكاميرا" title="مسح بالكاميرا">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M20 7V5a1 1 0 0 0-1-1h-2M4 17v2a1 1 0 0 0 1 1h2M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M4 12h16"/></svg>
-      </button>
+    <div class="sale-inputs">
+      <div>
+        <label class="inp-label" for="saleName">اسم الصنف</label>
+        <div class="search-wrap">
+          <input id="saleName" class="search-input" type="text" autocomplete="off"
+                 inputmode="text" enterkeyhint="done" placeholder="اكتب اسم الصنف">
+        </div>
+      </div>
+      <div>
+        <label class="inp-label" for="saleCode">الباركود / الكود</label>
+        <div class="search-wrap">
+          <input id="saleCode" class="search-input code-input" type="text" autocomplete="off"
+                 inputmode="numeric" enterkeyhint="done" placeholder="امسح أو اكتب الباركود">
+          <button id="scanBtn" class="icon-btn" type="button" aria-label="مسح الباركود بالكاميرا" title="مسح بالكاميرا">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M20 7V5a1 1 0 0 0-1-1h-2M4 17v2a1 1 0 0 0 1 1h2M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M4 12h16"/></svg>
+          </button>
+        </div>
+      </div>
     </div>
 
     <ul id="suggestions" class="suggestions" hidden></ul>
+
+    <div id="expiryWarn" class="expiry-warn" hidden></div>
 
     <div id="scanPanel" class="scan-panel" hidden>
       <div class="scan-frame"><video id="scanVideo" playsinline muted></video></div>
@@ -74,6 +87,32 @@
         <label class="field">
           <span>الكود (اختياري)</span>
           <input id="pCode" type="text" inputmode="numeric" autocomplete="off" placeholder="باركود">
+        </label>
+      </div>
+
+      <div class="row2">
+        <label class="field">
+          <span>تاريخ الإنتاج (اختياري)</span>
+          <input id="pProdDate" type="date">
+        </label>
+        <label class="field">
+          <span>تاريخ الانتهاء (اختياري)</span>
+          <input id="pExpDate" type="date">
+        </label>
+      </div>
+
+      <div class="row3">
+        <label class="field">
+          <span>عدد الكراتين</span>
+          <input id="pCartons" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+        </label>
+        <label class="field">
+          <span>عدد العلب</span>
+          <input id="pBoxes" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+        </label>
+        <label class="field">
+          <span>عدد الوحدات</span>
+          <input id="pUnits" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
         </label>
       </div>
 
