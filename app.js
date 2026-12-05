@@ -120,7 +120,7 @@
 
   /* ===== تنقل بين الشاشات ===== */
   function showView(name, skipGate) {
-    if (!skipGate && name !== 'sale' && PIN_VIEWS[name] && !isUnlocked()) {
+    if (!skipGate && name !== 'sale' && PIN_VIEWS[name]) {
       openPinGate(name);
       return;
     }
@@ -137,6 +137,8 @@
     if (name === 'damaged') renderDamagedList();
     if (name === 'reports') renderReports();
     if (name === 'sale') $('saleName').focus();
+    var gear = pinEl('pinChangeBtn');
+    if (gear) gear.hidden = !PIN_VIEWS[name];
     window.scrollTo(0, 0);
   }
 
@@ -1012,20 +1014,69 @@
   }
 
   /* ===== باسورد الشاشات ===== */
-  var UNLOCK_KEY = 'baraka_unlocked_v1';
+  /* ===== باسورد الشاشات ===== */
   var PIN_VIEWS = { products: 1, stock: 1, damaged: 1, reports: 1 };
   var pinAfter = null;
+  var PIN_HASH = null;
 
-  function pinHash() {
-    var cfg = window.BARAKA_SUPABASE || {};
-    return String(cfg.pinHash || '').toLowerCase();
+  function pinCfg() { return window.BARAKA_SUPABASE || {}; }
+  function pinRowId() { return 'pin_' + (pinCfg().shopId || 'shop'); }
+  function pinHeaders() {
+    var cfg = pinCfg();
+    return {
+      'apikey': cfg.anonKey,
+      'Authorization': 'Bearer ' + cfg.anonKey,
+      'Content-Type': 'application/json',
+      'x-shop-id': cfg.shopId
+    };
   }
-  function isUnlocked() {
-    try { return sessionStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { return false; }
+  function pinFallback() { return String(pinCfg().pinHash || '').toLowerCase(); }
+
+  function loadPinHash() {
+    var cfg = pinCfg();
+    if (!cfg.url) { PIN_HASH = pinFallback(); return Promise.resolve(PIN_HASH); }
+    var url = cfg.url + '/rest/v1/settings?select=data&id=eq.' + encodeURIComponent(pinRowId());
+    return fetch(url, { headers: pinHeaders() }).then(function (r) {
+      if (!r.ok) throw new Error('settings_failed');
+      return r.json();
+    }).then(function (rows) {
+      var h = rows && rows[0] && rows[0].data && rows[0].data.hash;
+      PIN_HASH = h ? String(h).toLowerCase() : pinFallback();
+      return PIN_HASH;
+    }).catch(function () {
+      PIN_HASH = pinFallback();
+      return PIN_HASH;
+    });
   }
-  function unlockSession() {
-    try { sessionStorage.setItem(UNLOCK_KEY, '1'); } catch (e) {}
+
+  function currentPinHash() {
+    if (PIN_HASH) return Promise.resolve(PIN_HASH);
+    return loadPinHash();
   }
+
+  function savePinHash(hash) {
+    var cfg = pinCfg();
+    var now = Date.now();
+    var body = [{
+      id: pinRowId(),
+      shop_id: cfg.shopId,
+      data: { hash: hash, updatedAt: now },
+      deleted: false,
+      updated_at: now
+    }];
+    var h = pinHeaders();
+    h.Prefer = 'resolution=merge-duplicates,return=minimal';
+    return fetch(cfg.url + '/rest/v1/settings?on_conflict=id', {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('save_failed');
+      PIN_HASH = hash;
+      return hash;
+    });
+  }
+
   function sha256Hex(text) {
     var data = new TextEncoder().encode(text);
     return crypto.subtle.digest('SHA-256', data).then(function (buf) {
@@ -1037,47 +1088,97 @@
       return out;
     });
   }
-  function pinError(msg) {
-    var e = $('pinErr');
-    e.textContent = msg;
-    e.hidden = false;
-  }
-  function closePin() {
-    $('pinModal').hidden = true;
-    $('pinNew').value = '';
-    $('pinErr').hidden = true;
-  }
-  function openPinGate(after) {
-    pinAfter = after || null;
-    $('pinErr').hidden = true;
-    $('pinOldWrap').hidden = true;
-    $('pinConfirmWrap').hidden = true;
-    $('pinNewWrap').hidden = false;
-    $('pinNewLabel').textContent = 'الباسورد (5 أرقام)';
-    $('pinNew').value = '';
-    $('pinForgot').hidden = true;
-    $('pinOk').textContent = 'دخول';
-    $('pinTitle').textContent = 'باسورد البرنامج';
-    $('pinSub').textContent = 'اكتب الباسورد عشان تفتح الشاشة دي.';
-    $('pinModal').hidden = false;
-    setTimeout(function () { try { $('pinNew').focus(); } catch (e) {} }, 60);
-  }
-  function submitPin() {
-    var v = $('pinNew').value.trim();
-    $('pinErr').hidden = true;
-    if (!/^\d{5}$/.test(v)) { pinError('الباسورد 5 أرقام'); return; }
-    sha256Hex(v).then(function (hex) {
-      if (hex !== pinHash()) { pinError('الباسورد غلط'); return; }
-      var target = pinAfter;
-      pinAfter = null;
-      closePin();
-      if (target) showView(target, true);
-    }).catch(function () {
-      pinError('مش قادر أتحقق من الباسورد على الجهاز ده');
-    });
+
+  function pinEl(id) { return document.getElementById(id); }
+
+  function pinErr(text) {
+    var e = pinEl('pinErr');
+    if (!e) return;
+    e.textContent = text || '';
+    e.hidden = !text;
   }
 
-  function renderDamagedList() {
+  function openPinGate(view, title) {
+    pinAfter = view || null;
+    pinErr('');
+    var inp = pinEl('pinNew');
+    if (inp) inp.value = '';
+    if (pinEl('pinTitle')) pinEl('pinTitle').textContent = title || 'الباسورد';
+    if (pinEl('pinSub')) pinEl('pinSub').textContent = 'اكتب الباسورد عشان تفتح الشاشة';
+    if (pinEl('pinModal')) pinEl('pinModal').hidden = false;
+    if (inp) setTimeout(function () { inp.focus(); }, 60);
+  }
+
+  function closePinGate() {
+    pinAfter = null;
+    if (pinEl('pinModal')) pinEl('pinModal').hidden = true;
+  }
+
+  function submitPin() {
+    var inp = pinEl('pinNew');
+    var val = inp ? String(inp.value || '').trim() : '';
+    if (!/^\d{5}$/.test(val)) { pinErr('الباسورد 5 أرقام'); return; }
+    pinErr('');
+    currentPinHash().then(function (stored) {
+      return sha256Hex(val).then(function (h) {
+        if (!stored || h !== stored) { pinErr('الباسورد غلط'); return; }
+        var next = pinAfter;
+        closePinGate();
+        if (next) showView(next, true);
+      });
+    }).catch(function () { pinErr('مش عارف أتأكد، جرب تاني'); });
+  }
+
+  function openPinChange() {
+    var e = pinEl('pcErr');
+    if (e) { e.textContent = ''; e.hidden = true; }
+    ['pcOld', 'pcNew', 'pcConfirm'].forEach(function (id) {
+      var f = pinEl(id);
+      if (f) f.value = '';
+    });
+    if (pinEl('pinChangeModal')) pinEl('pinChangeModal').hidden = false;
+    var first = pinEl('pcOld');
+    if (first) setTimeout(function () { first.focus(); }, 60);
+  }
+
+  function closePinChange() {
+    if (pinEl('pinChangeModal')) pinEl('pinChangeModal').hidden = true;
+  }
+
+  function pcErr(text) {
+    var e = pinEl('pcErr');
+    if (!e) return;
+    e.textContent = text || '';
+    e.hidden = !text;
+  }
+
+  function savePinChange() {
+    var oldV = String((pinEl('pcOld') || {}).value || '').trim();
+    var newV = String((pinEl('pcNew') || {}).value || '').trim();
+    var confV = String((pinEl('pcConfirm') || {}).value || '').trim();
+    if (!/^\d{5}$/.test(oldV)) { pcErr('الباسورد القديم 5 أرقام'); return; }
+    if (!/^\d{5}$/.test(newV)) { pcErr('الباسورد الجديد 5 أرقام'); return; }
+    if (newV !== confV) { pcErr('الباسورد الجديد مش زي التاني'); return; }
+    if (newV === oldV) { pcErr('الجديد زي القديم، اختار رقم تاني'); return; }
+    pcErr('بستنى...');
+    currentPinHash().then(function (stored) {
+      return sha256Hex(oldV).then(function (oldHash) {
+        if (!stored || oldHash !== stored) { pcErr('الباسورد القديم غلط'); return; }
+        return sha256Hex(newV).then(function (newHash) {
+          return savePinHash(newHash).then(function () {
+            closePinChange();
+            var inp = pinEl('pinNew');
+            if (inp) inp.value = '';
+            if (pinEl('pinModal')) pinEl('pinModal').hidden = true;
+            var msg = pinEl('pcOkMsg');
+            if (msg) { msg.hidden = false; setTimeout(function () { msg.hidden = true; }, 4000); }
+          });
+        });
+      });
+    }).catch(function () { pcErr('مش عارف أحفظ، جرب تاني'); });
+  }
+
+function renderDamagedList() {
     var list = $('damagedList');
     list.textContent = '';
     var sorted = damaged.slice().sort(function (a, b) { return b.ts - a.ts; });
@@ -1453,7 +1554,10 @@
     $('shiftBtn').addEventListener('click', openShiftReport);
     $('shiftClose').addEventListener('click', function () { $('shiftModal').hidden = true; });
     $('pinOk').addEventListener('click', submitPin);
-    $('pinCancel').addEventListener('click', closePin);
+    $('pinCancel').addEventListener('click', closePinGate);
+    $('pinChangeBtn').addEventListener('click', openPinChange);
+    $('pcCancel').addEventListener('click', closePinChange);
+    $('pcSave').addEventListener('click', savePinChange);
     $('pinNew').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); submitPin(); }
     });
@@ -1510,6 +1614,7 @@
 
   function init() {
     bind();
+    loadPinHash();
     setDamageKind('تالف');
     refreshAndRender().then(function () { showView('sale'); });
   }
