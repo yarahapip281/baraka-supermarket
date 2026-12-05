@@ -348,7 +348,8 @@
         if (products[i].id === l.productId) { p = products[i]; break; }
       }
       if (!p) return;
-      var cur = p.stock == null ? 0 : Number(p.stock) || 0;
+      if (p.stock == null) return; /* العدد مش متسجل — منخترعش رقم */
+      var cur = Number(p.stock) || 0;
       var rec = Object.assign({}, p);
       rec.stock = cur + sign * (Number(l.qty) || 0);
       jobs.push(DB.products.save(rec));
