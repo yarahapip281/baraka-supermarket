@@ -1051,22 +1051,32 @@
       return;
     }
     err.hidden = true;
+    var prod = pickedDamage;
     var rec = {
       ts: Date.now(),
       day: dayKey(Date.now()),
       kind: damageKind,
-      productId: pickedDamage.id,
-      name: pickedDamage.name,
+      productId: prod.id,
+      name: prod.name,
       qty: qty,
+      price: prod.price != null ? Number(prod.price) : null,
+      wholesale: prod.wholesale != null ? Number(prod.wholesale) : null,
       note: $('dNote').value.trim()
     };
     DB.damaged.save(rec).then(function () {
+      /* التالف والمسترجع بيرجعوا للمخزون */
+      if (prod && prod.stock != null) {
+        var upd = Object.assign({}, prod);
+        upd.stock = (Number(prod.stock) || 0) + qty;
+        return DB.products.save(upd);
+      }
+    }).then(function () {
       $('dNote').value = '';
       $('dQty').value = '1';
       clearDamagePick();
       return refreshAndRender();
     }).then(function () {
-      toast('اتسجل ' + rec.kind + ': ' + rec.name + ' ×' + rec.qty);
+      toast('اتسجل ' + rec.kind + ': ' + rec.name + ' ×' + rec.qty + ' ورجع للمخزون');
     }).catch(storageProblem);
   }
 
@@ -1440,7 +1450,8 @@ function renderDamagedList() {
       var info = document.createElement('div');
       var nm = document.createElement('div');
       nm.className = 'r-name';
-      nm.textContent = r.name + ' ×' + r.qty;
+      var dv = damageValue(r);
+      nm.textContent = r.name + ' ×' + r.qty + (dv != null ? ' — ' + money(dv) : '');
       var meta = document.createElement('div');
       meta.className = 'r-meta';
       var tag = document.createElement('span');
@@ -1532,6 +1543,24 @@ function renderDamagedList() {
     $('payModal').hidden = false;
   }
 
+  /* قيمة التالف والمسترجع في يوم: بتتخصم من إيراد اليوم */
+  function damageValue(r) {
+    if (r.price == null || r.price === '') return null;
+    return Math.round(Number(r.price) * (Number(r.qty) || 0) * 100) / 100;
+  }
+
+  function damageDay(day) {
+    var rows = damaged.filter(function (r) { return (r.day || dayKey(r.ts)) === day; });
+    var value = 0, unknown = 0, qty = 0;
+    rows.forEach(function (r) {
+      var v = damageValue(r);
+      qty += Number(r.qty) || 0;
+      if (v == null) { unknown++; return; }
+      value += v;
+    });
+    return { rows: rows, value: Math.round(value * 100) / 100, unknown: unknown, qty: qty };
+  }
+
   function repDayKey() {
     var el = $('repDate');
     var v = el && el.value ? el.value : '';
@@ -1555,6 +1584,10 @@ function renderDamagedList() {
 
     $('repDayCash').textContent = money(sum.cash);
     $('repDayWallet').textContent = money(sum.vodafone);
+
+    var dmg = damageDay(day);
+    $('repDayDiscount').textContent = money(dmg.value) + (dmg.unknown ? ' (+' + dmg.unknown + ' بند من غير سعر)' : '');
+    $('repDayNet').textContent = money(Math.round((sum.total - dmg.value) * 100) / 100);
 
     var list = $('repSalesList');
     list.textContent = '';
@@ -1610,8 +1643,11 @@ function renderDamagedList() {
     $('shiftClosedDay').textContent = dayLabel(day);
     var body = $('shiftClosedBody');
     body.textContent = '';
+    var dmg = damageDay(day);
     var rows = [
       ['إجمالي المبيعات', money(sum.total)],
+      ['خصم تالف ومسترجع', money(dmg.value)],
+      ['صافي الإيراد', money(Math.round((sum.total - dmg.value) * 100) / 100)],
       ['عدد الفواتير', String(sum.count)],
       ['نقدي', money(sum.cash)],
       ['فودافون كاش', money(sum.vodafone)],
