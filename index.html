@@ -81,14 +81,24 @@
 
       <div class="row2">
         <label class="field">
-          <span>السعر (ج.م)</span>
+          <span>سعر البيع (ج.م)</span>
           <input id="pPrice" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0">
         </label>
         <label class="field">
-          <span>الكود (اختياري)</span>
-          <input id="pCode" type="text" inputmode="numeric" autocomplete="off" placeholder="باركود">
+          <span>سعر الجملة (ج.م)</span>
+          <input id="pWholesale" type="number" step="0.01" min="0" inputmode="decimal" placeholder="اختياري">
         </label>
       </div>
+
+      <label class="field">
+        <span>العدد اللي عندك (العداد)</span>
+        <input id="pStock" type="number" step="1" inputmode="numeric" placeholder="اختياري">
+      </label>
+
+      <label class="field">
+        <span>الكود (اختياري)</span>
+        <input id="pCode" type="text" inputmode="numeric" autocomplete="off" placeholder="باركود">
+      </label>
 
       <div class="row2">
         <label class="field">
@@ -196,8 +206,16 @@
         <span>عدد الفواتير</span>
         <strong id="statTodayCount">0</strong>
       </div>
+      <div class="stat">
+        <span>مكسب النهاردة</span>
+        <strong id="statTodayProfit">0 ج.م</strong>
+      </div>
     </div>
-    <ul id="dayList" class="day-list"></ul>
+    <div class="pay-split" id="statTodayPay"></div>
+    <button class="btn primary block" id="shiftBtn" type="button">قفل الشفت — تقرير النهاردة</button>
+    <h3 class="section-title">كل يوم بشهره</h3>
+    <ul id="monthList" class="day-list"></ul>
+    <ul id="dayList" class="day-list" hidden></ul>
     <div id="dayEmpty" class="empty" hidden>مفيش مبيعات مسجلة لسه.</div>
     <div class="sync-box">
       <p class="sync-note" id="syncNote"></p>
@@ -227,6 +245,29 @@
 </nav>
 
 <div id="toast" class="toast" hidden></div>
+
+<!-- اختيار طريقة الدفع بعد البيع -->
+<div id="payModal" class="modal" hidden>
+  <div class="modal-card">
+    <h3 class="modal-title">طريقة الدفع</h3>
+    <p class="modal-sub">الإجمالي <strong id="payTotal">0 ج.م</strong></p>
+    <div class="pay-actions">
+      <button id="payCash" class="btn primary" type="button">نقدي</button>
+      <button id="payVodafone" class="btn vodafone" type="button">فودافون كاش</button>
+    </div>
+    <button id="payCancel" class="btn tiny ghost" type="button">إلغاء</button>
+  </div>
+</div>
+
+<!-- قفل الشفت / تقرير اليوم -->
+<div id="shiftModal" class="modal" hidden>
+  <div class="modal-card wide">
+    <h3 class="modal-title">قفل الشفت</h3>
+    <p class="modal-sub" id="shiftDay"></p>
+    <div id="shiftBody" class="shift-body"></div>
+    <button id="shiftClose" class="btn primary block" type="button">تمام</button>
+  </div>
+</div>
 
 <script src="zxing.min.js"></script>
 <script src="zxing-browser.min.js"></script>
