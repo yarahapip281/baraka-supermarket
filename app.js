@@ -2408,7 +2408,7 @@ function renderDamagedList() {
   }
 
   /* الأربعة (وأي تليفون تاني) زي بعض: مفيش صلاحيات مختلفة */
-  var ALL_SCREENS = ['sale', 'products', 'stock', 'damaged', 'reports'];
+  var ALL_SCREENS = ['sale', 'products', 'stock', 'damaged', 'reports', 'users'];
   var MY_ROLE = null;
   var MY_SCREENS = null;
   var editMemberId = null;
@@ -2416,7 +2416,6 @@ function renderDamagedList() {
   function isOwner() { return MY_ROLE === null || MY_ROLE === 'owner'; }
 
   function allowed(v) {
-    if (v === 'users') return isOwner();
     if (isOwner()) return true;
     if (!MY_SCREENS) return true;
     return MY_SCREENS.indexOf(v) > -1;
@@ -2429,7 +2428,7 @@ function renderDamagedList() {
       el.hidden = !allowed(v);
     });
     var ut = $('btnUsersTop');
-    if (ut) ut.hidden = !isOwner();
+    if (ut) ut.hidden = !allowed('users');
     var nu = $('navUsers');
     if (nu) nu.hidden = !isOwner();
   }
@@ -2461,7 +2460,7 @@ function renderDamagedList() {
         li.appendChild(sub);
         var perm = document.createElement('div');
         perm.className = 'user-perm';
-        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات' };
+        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', users: 'المستخدمين' };
         var sc = (m.role === 'owner') ? ALL_SCREENS : (m.screens && m.screens.length ? m.screens : ALL_SCREENS);
         perm.textContent = 'يشوف: ' + sc.map(function (k) { return names[k] || k; }).join(' · ');
         li.appendChild(perm);
@@ -2527,7 +2526,7 @@ function renderDamagedList() {
     if ($('userFormTitle')) $('userFormTitle').textContent = 'حساب جديد';
     if ($('uCancelEdit')) $('uCancelEdit').hidden = true;
     if ($('uAdd')) $('uAdd').textContent = 'ضيف الحساب';
-    setPickedScreens(ALL_SCREENS);
+    setPickedScreens(['sale', 'products', 'stock', 'damaged', 'reports']);
   }
 
   function startEditMember(m) {
