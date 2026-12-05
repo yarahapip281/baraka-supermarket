@@ -574,7 +574,7 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 }
 
 /* ===== شاشة الدخول: اسم المطور ===== */
-.auth-dev{margin:16px 0 6px;text-align:center;font-size:12.5px;color:#e7f2ec;opacity:.92;letter-spacing:.2px}
+.auth-dev{margin:18px 0 2px;text-align:center;font-size:12.5px;color:#6b7b73;letter-spacing:.2px}
 /* ===== صلاحيات المستخدم ===== */
 .form-title{margin:0 0 2px;font-size:15px;font-weight:800;color:#0f6b3d;text-align:right}
 .perm-box{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border:1px solid #d8e4dd;border-radius:12px;background:#f7faf8}
