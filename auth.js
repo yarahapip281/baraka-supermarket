@@ -187,6 +187,13 @@
     }).then(function () { return true; });
   }
 
+  /* حذف مستخدم (صاحب المحل بس، ومش بيقدر يحذف صاحب المحل) */
+  function deleteMember(id) {
+    return freshToken().then(function (t) {
+      return api('/rest/v1/rpc/delete_member', { method: 'POST', token: t, body: { target: id } });
+    }).then(function () { return true; });
+  }
+
   /* هل المحل فيه حسابات؟ (بيتسأل قبل الدخول عشان زرار أول حساب يظهر مرة واحدة بس) */
   function shopHasMembers() {
     return api('/rest/v1/rpc/shop_has_members', { method: 'POST', body: {} })
@@ -223,6 +230,7 @@
     me: me,
     listMembers: listMembers,
     updateScreens: updateScreens,
+    deleteMember: deleteMember,
     shopHasMembers: shopHasMembers,
     changePassword: changePassword,
     signOut: signOut
