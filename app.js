@@ -2485,7 +2485,7 @@ function renderDamagedList() {
         eb.textContent = 'تعديل الصلاحيات';
         eb.addEventListener('click', function () { startEditMember(m); });
         li.appendChild(eb);
-        if (m.role !== 'owner' && m.id !== (AUTH.session() || {}).uid) {
+        if (m.id !== ((AUTH.session() || {}).uid)) {
           var db = document.createElement('button');
           db.type = 'button';
           db.className = 'user-del';
