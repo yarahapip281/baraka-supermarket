@@ -2407,9 +2407,11 @@ function renderDamagedList() {
     if (e) e.preventDefault();
     var u = $('loginUser').value.trim();
     var p = $('loginPass').value;
+    var remember = $('loginRemember') ? !!$('loginRemember').checked : true;
+    if (AUTH && AUTH.setRemember) AUTH.setRemember(remember);
     authErr('loginErr', '');
     busy($('loginBtn'), true, 'بيدخل...');
-    AUTH.signIn(u, p).then(function () {
+    AUTH.signIn(u, p, remember).then(function () {
       return AUTH.bindDevice().then(function (r) {
         if (r && r.ok === false && r.reason === 'locked') {
           return AUTH.signOut().then(function () { throw new Error(LOCKED_MSG); });
@@ -2652,6 +2654,14 @@ function renderDamagedList() {
     }
     var lf = $('loginForm');
     if (lf) lf.addEventListener('submit', doLogin);
+    /* «افتكرني»: متعلمة افتراضيًا، وبتفتكر آخر اختيار */
+    var lr = $('loginRemember');
+    if (lr) {
+      lr.checked = (AUTH && AUTH.getRemember) ? AUTH.getRemember() : true;
+      lr.addEventListener('change', function () {
+        if (AUTH && AUTH.setRemember) AUTH.setRemember(lr.checked);
+      });
+    }
     var rf = $('registerForm');
     if (rf) rf.addEventListener('submit', doRegister);
     var sr = $('showRegister');
