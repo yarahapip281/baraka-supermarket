@@ -2199,6 +2199,10 @@ function renderDamagedList() {
     document.addEventListener('visibilitychange', function () { if (!document.hidden) checkShift(); });
   }
 
+  window.addEventListener('offline', function () { setTimeout(renderSyncNote, 50); });
+  window.addEventListener('online', function () { setTimeout(renderSyncNote, 50); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) renderSyncNote(); });
+
   function renderSyncNote() {
     var note = $('syncNote');
     if (!note) return;
