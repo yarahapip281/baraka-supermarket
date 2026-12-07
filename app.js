@@ -2800,3 +2800,30 @@ function renderDamagedList() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+;(function(){
+  var EYE='\u{1F441}\u{FE0F}', HIDE='\u{1F648}';
+  function add(inp){
+    if(inp.__eye) return; inp.__eye=1;
+    var par=inp.parentNode; if(!par) return;
+    try{ if(getComputedStyle(par).position==='static') par.style.position='relative'; }catch(e){}
+    var b=document.createElement('button');
+    b.type='button'; b.textContent=EYE; b.setAttribute('aria-label','إظهار الباسورد');
+    b.style.cssText='position:absolute;left:6px;top:50%;transform:translateY(-50%);background:transparent;border:0;padding:2px 4px;font-size:17px;line-height:1;cursor:pointer;z-index:3;opacity:.75';
+    b.addEventListener('click',function(ev){
+      ev.preventDefault(); ev.stopPropagation();
+      var shown = inp.type==='text';
+      inp.type = shown ? 'password' : 'text';
+      b.textContent = shown ? EYE : HIDE;
+      b.setAttribute('aria-label', shown ? 'إظهار الباسورد' : 'إخفاء الباسورد');
+      if(!shown){ clearTimeout(inp.__t); inp.__t=setTimeout(function(){ try{ inp.type='password'; b.textContent=EYE; }catch(e){} }, 15000); }
+    });
+    par.appendChild(b);
+  }
+  function scan(){ var l=document.querySelectorAll('input[type=password]'); for(var i=0;i<l.length;i++){ if(!l[i].__eye) add(l[i]); } }
+  var iv=setInterval(scan,600);
+  document.addEventListener('DOMContentLoaded',scan);
+  document.addEventListener('click',function(){setTimeout(scan,50);},true);
+  scan();
+  setTimeout(function(){clearInterval(iv);},600000);
+})();
