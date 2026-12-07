@@ -10,7 +10,7 @@
 <meta name="description" content="كاشير سوبر ماركت البركة — بيع، أصناف، تالف ومسترجع، ومبيعات يومية">
 <title>سوبر ماركت البركة</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6b3d'/%3E%3Ctext x='32' y='44' font-size='34' font-family='sans-serif' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D8%A8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261205au">
+<link rel="stylesheet" href="styles.css?v=20261207a">
 </head>
 <body>
 
@@ -375,7 +375,7 @@
       <p class="form-title" id="userFormTitle">حساب جديد</p>
       <label class="field"><span>اسمه</span><input id="uName" type="text" autocomplete="off" placeholder="مثال: محمد الكاشير"></label>
       <label class="field"><span>اليوزر (حروف إنجليزي وأرقام)</span><input id="uUser" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="mohamed"></label>
-      <label class="field" id="uPassWrap"><span>الباسورد (6 على الأقل)</span><input id="uPass" type="password" autocomplete="new-password" placeholder="••••••"></label>
+      <label class="field" id="uPassWrap"><span>الباسورد (4 على الأقل)</span><input id="uPass" type="password" autocomplete="new-password" placeholder="••••••"></label>
       <div class="perm-box" id="permBox">
         <span class="perm-title">الشاشات اللي يشوفها</span>
         <label class="perm"><input type="checkbox" value="sale" checked> البيع</label>
@@ -444,7 +444,7 @@
     <form id="registerForm" class="auth-form" hidden>
       <label class="field"><span>اسمك</span><input id="regName" type="text" autocomplete="name" placeholder="مثال: أسامة"></label>
       <label class="field"><span>اليوزر (حروف إنجليزي وأرقام)</span><input id="regUser" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="osama"></label>
-      <label class="field"><span>الباسورد (6 على الأقل)</span><input id="regPass" type="password" autocomplete="new-password" placeholder="••••••"></label>
+      <label class="field"><span>الباسورد (4 على الأقل)</span><input id="regPass" type="password" autocomplete="new-password" placeholder="••••••"></label>
       <label class="field"><span>تاني الباسورد</span><input id="regPass2" type="password" autocomplete="new-password" placeholder="••••••"></label>
       <p class="pin-err" id="regErr" hidden></p>
       <button class="btn primary auth-btn" id="regBtn" type="submit">اعمل الحساب وادخل</button>
@@ -462,9 +462,9 @@
     <h3 class="modal-title" id="pinTitle">الباسورد</h3>
     <p class="modal-sub" id="pinSub">اكتب الباسورد بتاع الشغل.</p>
         <label class="field" id="pinNewWrap">
-      <span id="pinNewLabel">الباسورد (5 أرقام)</span>
+      <span id="pinNewLabel">الباسورد (4 أو 6 أرقام)</span>
       <div class="pin-wrap">
-        <input id="pinNew" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="•••••">
+        <input id="pinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">
         <button type="button" class="eye" id="pinEye" aria-label="إظهار الباسورد" aria-pressed="false">👁</button>
       </div>
     </label>
@@ -481,15 +481,15 @@
 <div id="pinChangeModal" class="modal" hidden>
   <div class="modal-card">
     <h3 class="modal-title">تغيير الباسورد</h3>
-    <p class="modal-sub">5 أرقام. التغيير بيوصل لكل الموبايلات.</p>
+    <p class="modal-sub">من 4 لـ 6 أرقام. التغيير بيوصل لكل الموبايلات.</p>
     <label class="field">
       <span>الباسورد القديم</span>
-      <input id="pcOld" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="•••••">
+      <input id="pcOld" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">
     </label>
     <label class="field">
       <span>الباسورد الجديد</span>
       <div class="pin-wrap">
-        <input id="pcNew" type="password" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="•••••">
+        <input id="pcNew" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">
         <button type="button" class="eye" id="pcEye" aria-label="إظهار الباسورد" aria-pressed="false">👁</button>
       </div>
     </label>
@@ -539,10 +539,10 @@
 
 <script src="zxing.min.js"></script>
 <script src="zxing-browser.min.js"></script>
-<script src="db.js?v=20261205au"></script>
+<script src="db.js?v=20261207a"></script>
 <script src="supabase-config.js"></script>
-<script src="auth.js?v=20261205au"></script>
-<script src="sync.js?v=20261205au"></script>
-<script src="app.js?v=20261205au"></script>
+<script src="auth.js?v=20261207a"></script>
+<script src="sync.js?v=20261207a"></script>
+<script src="app.js?v=20261207a"></script>
 </body>
 </html>

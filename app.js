@@ -1584,9 +1584,9 @@
   function openUsersGate(onOk) {
     loadUsersHash().then(function (stored) {
       if (!stored) {
-        var a = window.prompt('اعمل باسورد للمستخدمين (5 أرقام) — غير باسورد التلت نقاط');
+        var a = window.prompt('اعمل باسورد للمستخدمين (4 أو 6 أرقام) — غير باسورد التلت نقاط');
         if (a === null) return;
-        if (!/^\d{5}$/.test(String(a).trim())) { toast('الباسورد 5 أرقام'); return; }
+        if (!/^\d{4,6}$/.test(String(a).trim())) { toast('الباسورد من 4 لـ 6 أرقام'); return; }
         var b = window.prompt('اكتبه تاني');
         if (b === null) return;
         if (String(b).trim() !== String(a).trim()) { toast('الباسورد مش زي بعضه'); return; }
@@ -1614,9 +1614,9 @@
       return true;
     }).then(function (ok) {
       if (!ok) return;
-      var a = window.prompt('الباسورد الجديد بتاع المستخدمين (5 أرقام)');
+      var a = window.prompt('الباسورد الجديد بتاع المستخدمين (4 أو 6 أرقام)');
       if (a === null) return;
-      if (!/^\d{5}$/.test(String(a).trim())) { toast('الباسورد 5 أرقام'); return; }
+      if (!/^\d{4,6}$/.test(String(a).trim())) { toast('الباسورد من 4 لـ 6 أرقام'); return; }
       var b = window.prompt('اكتبه تاني');
       if (b === null) return;
       if (String(b).trim() !== String(a).trim()) { toast('الباسورد مش زي بعضه'); return; }
@@ -1656,7 +1656,7 @@
   function submitPin() {
     var inp = pinEl('pinNew');
     var val = inp ? String(inp.value || '').trim() : '';
-    if (!/^\d{5}$/.test(val)) { pinErr('الباسورد 5 أرقام'); return; }
+    if (!/^\d{4,6}$/.test(val)) { pinErr('الباسورد من 4 لـ 6 أرقام'); return; }
     pinErr('');
     (pinMode === 'users' ? loadUsersHash() : currentPinHash()).then(function (stored) {
       return sha256Hex(val).then(function (h) {
@@ -1724,8 +1724,8 @@
   function savePinChange() {
     var oldV = String((pinEl('pcOld') || {}).value || '').trim();
     var newV = String((pinEl('pcNew') || {}).value || '').trim();
-    if (!/^\d{5}$/.test(oldV)) { pcErr('الباسورد القديم 5 أرقام'); return; }
-    if (!/^\d{5}$/.test(newV)) { pcErr('الباسورد الجديد 5 أرقام'); return; }
+    if (!/^\d{4,6}$/.test(oldV)) { pcErr('الباسورد القديم من 4 لـ 6 أرقام'); return; }
+    if (!/^\d{4,6}$/.test(newV)) { pcErr('الباسورد الجديد من 4 لـ 6 أرقام'); return; }
         if (newV === oldV) { pcErr('الجديد زي القديم، اختار رقم تاني'); return; }
     pcErr('بستنى...');
     currentPinHash().then(function (stored) {
@@ -2671,9 +2671,9 @@ function renderDamagedList() {
     if (cup) cup.addEventListener('click', function () { changeUsersPin(); });
     var cp = $('btnChangePass');
     if (cp) cp.addEventListener('click', function () {
-      var p1 = window.prompt('اكتب الباسورد الجديد بتاع حسابك (6 على الأقل)');
+      var p1 = window.prompt('اكتب الباسورد الجديد بتاع حسابك (4 على الأقل)');
       if (p1 === null) return;
-      if (!p1 || p1.length < 6) { toast('الباسورد 6 حروف أو أرقام على الأقل'); return; }
+      if (!p1 || p1.length < 4) { toast('الباسورد 4 حروف أو أرقام على الأقل'); return; }
       var p2 = window.prompt('اكتبه تاني');
       if (p2 !== p1) { toast('الباسورد مش زي بعضه'); return; }
       AUTH.changePassword(p1).then(function () {

@@ -71,7 +71,7 @@
   /* ---------- الدخول ---------- */
   function signIn(username, password) {
     if (!validUser(username)) return Promise.reject(new Error('اليوزر بحروف إنجليزي وأرقام من 3 لـ 20 حرف'));
-    if (!password || String(password).length < 6) return Promise.reject(new Error('الباسورد 6 حروف أو أرقام على الأقل'));
+    if (!password || String(password).length < 4) return Promise.reject(new Error('الباسورد 4 حروف أو أرقام على الأقل'));
     return api('/auth/v1/token?grant_type=password', {
       method: 'POST',
       body: { email: emailFor(username), password: String(password) }
@@ -94,7 +94,7 @@
      من غيره = أول حساب في المحل (صاحب المحل بيعمله بنفسه). */
   function createAccount(username, password, name, role, ownerToken, screens) {
     if (!validUser(username)) return Promise.reject(new Error('اليوزر بحروف إنجليزي وأرقام من 3 لـ 20 حرف'));
-    if (!password || String(password).length < 6) return Promise.reject(new Error('الباسورد 6 حروف أو أرقام على الأقل'));
+    if (!password || String(password).length < 4) return Promise.reject(new Error('الباسورد 4 حروف أو أرقام على الأقل'));
     var newUser = null;
     return api('/auth/v1/signup', {
       method: 'POST',
@@ -256,7 +256,7 @@
 
   /* تغيير باسورد الحساب الحالي */
   function changePassword(newPassword) {
-    if (!newPassword || String(newPassword).length < 6) return Promise.reject(new Error('الباسورد 6 حروف أو أرقام على الأقل'));
+    if (!newPassword || String(newPassword).length < 4) return Promise.reject(new Error('الباسورد 4 حروف أو أرقام على الأقل'));
     return freshToken().then(function (t) {
       return api('/auth/v1/user', { method: 'PUT', token: t, body: { password: String(newPassword) } });
     }).then(function () { return true; });
