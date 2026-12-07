@@ -98,6 +98,43 @@
 
   /* ===== توست ===== */
   var toastTimer = null;
+  function appShareUrl() {
+    if (/^https?:/.test(location.protocol)) return location.origin + location.pathname;
+    return 'https://yarahapip281.github.io/baraka-supermarket/';
+  }
+
+  function shareApp() {
+    var url = appShareUrl();
+    var text = 'سوبر ماركت البركة — برنامج الكاشير. افتحه من الرابط ده:';
+    if (navigator.share) {
+      try { navigator.share({ title: 'البركة', text: text, url: url }).catch(function () {}); return; } catch (e) {}
+    }
+    copyText(url + '\n' + text);
+  }
+
+  function copyText(txt) {
+    var done = function () { toast('الرابط اتنسخ — ابعته لأي حد'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, function () { legacyCopy(txt, done); });
+      return;
+    }
+    legacyCopy(txt, done);
+  }
+
+  function legacyCopy(txt, done) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      done();
+    } catch (e) { toast(txt); }
+  }
+
   function toast(msg, actionLabel, action) {
     var box = $('toast');
     box.textContent = '';
@@ -2688,6 +2725,8 @@ function renderDamagedList() {
     if (uf) uf.addEventListener('submit', addUser);
     var ce = $('uCancelEdit');
     if (ce) ce.addEventListener('click', function () { authErr('uErr', ''); resetUserForm(); });
+    var sh = $('btnShareTop');
+    if (sh) sh.addEventListener('click', function () { closeMenu(); shareApp(); });
     var lt = $('btnLogoutTop');
     if (lt) lt.addEventListener('click', function () {
       closeMenu();

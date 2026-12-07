@@ -600,3 +600,14 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
   width:20px; height:20px; margin:0; flex:0 0 auto;
   accent-color:var(--green); cursor:pointer;
 }
+
+/* ===== زرارين الشريط العلوي: مشاركة + تسجيل خروج ===== */
+.topbar-actions{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;z-index:2}
+#btnShareTop,#btnLogoutTop{position:static;left:auto;right:auto;top:auto;width:auto;height:40px;padding:0 10px;font-size:12.5px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+#btnShareTop{background:rgba(255,255,255,.30)}
+.topbar .brand{padding:0 60px 0 176px}
+@media (max-width:400px){
+  .topbar .brand{padding:0 54px 0 168px}
+  #btnShareTop,#btnLogoutTop{height:38px;padding:0 8px;font-size:12px}
+  .brand-sub{font-size:12px}
+}
