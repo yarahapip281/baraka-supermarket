@@ -120,7 +120,7 @@
 
   /* ===== تنقل بين الشاشات ===== */
   function showView(name, skipGate) {
-    if (name === 'users' && !skipGate && !usersUnlocked()) {
+    if (name === 'users' && !skipGate && !ownerKnown() && !usersUnlocked()) {
       openUsersGate(function () { showView('users', true); });
       return;
     }
@@ -1541,11 +1541,16 @@
   var USERS_ROW = 'userspin_';
   var USERS_KEY = 'baraka_users_unlocked';
 
+  /* الباسورد ده بيتسأل مرة واحدة بس على كل تليفون، وبيفضل محفوظ بعد قفل البرنامج */
+  function usersKey() {
+    var s = (window.BarakaAuth && window.BarakaAuth.session) ? window.BarakaAuth.session() : null;
+    return USERS_KEY + '_' + ((s && (s.uid || s.username)) || 'anon');
+  }
   function usersUnlocked() {
-    try { return sessionStorage.getItem(USERS_KEY) === '1'; } catch (e) { return false; }
+    try { return localStorage.getItem(usersKey()) === '1'; } catch (e) { return false; }
   }
   function markUsersUnlocked() {
-    try { sessionStorage.setItem(USERS_KEY, '1'); } catch (e) {}
+    try { localStorage.setItem(usersKey(), '1'); } catch (e) {}
   }
   function usersRowId() { return USERS_ROW + (pinCfg().shopId || 'shop'); }
 
@@ -1582,6 +1587,7 @@
 
   /* أول مرة: باسورد المستخدمين بيتحدد هنا. بعد كده أي حد بيفتح الشاشة لازم يكتبه. */
   function openUsersGate(onOk) {
+    if (ownerKnown()) { markUsersUnlocked(); if (onOk) onOk(); return; }
     loadUsersHash().then(function (stored) {
       if (!stored) {
         var a = window.prompt('اعمل باسورد للمستخدمين (4 أو 6 أرقام) — غير باسورد التلت نقاط');
@@ -1603,7 +1609,7 @@
 
   function changeUsersPin() {
     loadUsersHash().then(function (stored) {
-      if (stored) {
+      if (stored && !isOwner()) {
         var old = window.prompt('الباسورد القديم بتاع المستخدمين');
         if (old === null) return;
         return sha256Hex(String(old).trim()).then(function (h) {
@@ -2442,6 +2448,12 @@ function renderDamagedList() {
   var editMemberId = null;
 
   function isOwner() { return MY_ROLE === null || MY_ROLE === 'owner'; }
+  /* صاحب المحل معروف من الدور المحفوظ في الجلسة، حتى قبل ما بياناته توصل من السيرفر */
+  function ownerKnown() {
+    if (MY_ROLE) return MY_ROLE === 'owner';
+    var s = (window.BarakaAuth && window.BarakaAuth.session) ? window.BarakaAuth.session() : null;
+    return !!(s && s.role === 'owner');
+  }
 
   function allowed(v) {
     if (isOwner()) return true;
@@ -2697,7 +2709,7 @@ function renderDamagedList() {
     setInterval(function () { if (!document.hidden) guardDevice(); }, 300000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) guardDevice(); });
     AUTH.me().then(function (row) {
-      if (!row) { AUTH.signOut().then(function () { location.reload(); }); return; }
+      if (!row) return;
       if (row) {
         MY_ROLE = row.role || 'owner';
         if (MY_ROLE === 'owner') MY_SCREENS = ALL_SCREENS;
