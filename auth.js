@@ -298,6 +298,48 @@
     }).then(function () { return true; });
   }
 
+  /* ---------- الحساب لو اتشال من المحل: يخرج على طول ---------- */
+  function kickScreen(msg) {
+    try { clearSession(); } catch (e) {}
+    if (document.getElementById('baraka-kick')) return;
+    var w = document.createElement('div'); w.id = 'baraka-kick';
+    w.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl';
+    var c = document.createElement('div');
+    c.style.cssText = 'background:#fff;border-radius:16px;padding:22px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+    var e = document.createElement('div'); e.textContent = '\uD83D\uDEAA'; e.style.cssText = 'font-size:40px;line-height:1';
+    var t = document.createElement('div'); t.textContent = msg; t.style.cssText = 'font-weight:700;font-size:17px;margin:12px 0 4px;color:#111';
+    var b = document.createElement('button'); b.textContent = '\u062A\u0645\u0627\u0645';
+    b.style.cssText = 'margin-top:16px;padding:11px 22px;border-radius:12px;border:0;background:#16a34a;color:#fff;font-size:16px;font-weight:700';
+    b.onclick = function () { location.reload(); };
+    c.appendChild(e); c.appendChild(t); c.appendChild(b); w.appendChild(c); document.body.appendChild(w);
+  }
+
+  var watchBusy = false;
+  function checkMembership() {
+    var s = readSession();
+    if (!s || !s.uid || watchBusy) return Promise.resolve(null);
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(null);
+    watchBusy = true;
+    return freshToken().then(function (t) {
+      return api('/rest/v1/rpc/is_shop_member', { method: 'POST', token: t, body: {} });
+    }).then(function (v) {
+      watchBusy = false;
+      if (v === false) kickScreen('\u062D\u0633\u0627\u0628\u0643 \u0627\u062A\u0634\u0627\u0644 \u0645\u0646 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062C \u2014 \u0643\u0644\u0651\u0645 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u062D\u0644');
+      return v;
+    }).catch(function (err) {
+      watchBusy = false;
+      if (err && (err.status === 401 || err.status === 403)) kickScreen('\u062D\u0633\u0627\u0628\u0643 \u0627\u062A\u0634\u0627\u0644 \u0645\u0646 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062C \u2014 \u0643\u0644\u0651\u0645 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u062D\u0644');
+      return null;
+    });
+  }
+
+  function membershipWatch() {
+    setTimeout(checkMembership, 4000);
+    setInterval(checkMembership, 45000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkMembership(); });
+    window.addEventListener('online', checkMembership);
+  }
+
   function signOut() {
     var s = readSession();
     clearSession();
@@ -327,6 +369,8 @@
     updateScreens: updateScreens,
     deleteMember: deleteMember,
     shopHasMembers: shopHasMembers,
+    checkMembership: checkMembership,
+    membershipWatch: membershipWatch,
     changePassword: changePassword,
     signOut: signOut
   };

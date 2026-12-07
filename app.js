@@ -2763,6 +2763,7 @@ function renderDamagedList() {
   }
 
   function boot() {
+    try { window.BarakaAuth && window.BarakaAuth.membershipWatch && window.BarakaAuth.membershipWatch(); } catch (e) {}
     bindAuth();
     var s = (AUTH && AUTH.session) ? AUTH.session() : null;
     if (!s || !s.token) { showAuth(); return; }
