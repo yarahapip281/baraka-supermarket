@@ -108,6 +108,7 @@
     });
   }
 
+  var lastErr = null, lastOkAt = 0;
   function makeAdapter() {
     return {
       push: function (changes) {
@@ -116,7 +117,12 @@
           .then(function (lists) {
             var acked = [];
             lists.forEach(function (l) { acked = acked.concat(l); });
+            lastErr = null; lastOkAt = Date.now();
             return { acked: acked };
+          })
+          .catch(function (err) {
+            lastErr = String((err && err.message) || err || 'خطأ غير معروف').replace(/^push_failed:\d+:/, '').slice(0, 80);
+            throw err;
           });
       },
       pull: function (since) {
@@ -136,11 +142,11 @@
           });
       },
       status: function () {
-        return {
-          connected: !!navigator.onLine,
-          label: navigator.onLine ? 'متزامن مع باقي الموبايلات' : 'مفيش نت — التغييرات محفوظة ومستنية'
-        };
-      }
+        if (!navigator.onLine) return { connected: false, label: 'مفيش نت — التغييرات محفوظة ومستنية' };
+        if (lastErr) return { connected: false, failed: true, label: 'فشل الرفع — ' + lastErr };
+        return { connected: true, label: 'متزامن مع باقي الموبايلات' };
+      },
+      retry: function () { lastErr = null; return syncNow(); }
     };
   }
 
