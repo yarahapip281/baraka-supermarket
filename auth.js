@@ -16,6 +16,7 @@
   var CFG = window.BARAKA_SUPABASE || {};
   var DOMAIN = 'baraka-shop.app';        /* اليوزر بيتحول لإيميل داخلي، مفيش بريد بيتبعت */
   var SKEY = 'baraka_session_v1';
+  var RKEY = 'baraka_remember_pref';
 
   function emailFor(u) { return String(u || '').trim().toLowerCase() + '@' + DOMAIN; }
 
@@ -29,14 +30,40 @@
   function normUser(u) { return String(u || '').trim().toLowerCase(); }
   function validUser(u) { return /^[a-z0-9._-]{3,20}$/.test(normUser(u)); }
 
+  /* الجلسة بتتحفظ في localStorage لو «افتكرني» متعلمة (بتفضل بعد قفل المتصفح)،
+     وفي sessionStorage لو مش متعلمة (بتفضل مع إعادة التحميل وتتمسح لما المتصفح يتقفل). */
   function readSession() {
-    try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { return null; }
+    try {
+      var raw = localStorage.getItem(SKEY);
+      if (!raw) { try { raw = sessionStorage.getItem(SKEY); } catch (e2) {} }
+      return JSON.parse(raw || 'null');
+    } catch (e) { return null; }
   }
   function writeSession(s) {
-    try { localStorage.setItem(SKEY, JSON.stringify(s)); } catch (e) {}
+    try {
+      var raw = JSON.stringify(s);
+      if (s && s.remember === false) {
+        try { sessionStorage.setItem(SKEY, raw); } catch (e2) {}
+        try { localStorage.removeItem(SKEY); } catch (e3) {}
+      } else {
+        try { localStorage.setItem(SKEY, raw); } catch (e2) {}
+        try { sessionStorage.removeItem(SKEY); } catch (e3) {}
+      }
+    } catch (e) {}
   }
   function clearSession() {
     try { localStorage.removeItem(SKEY); } catch (e) {}
+    try { sessionStorage.removeItem(SKEY); } catch (e) {}
+  }
+
+  /* «افتكرني»: الافتراضي متعلمة */
+  function getRemember() {
+    var v = '';
+    try { v = localStorage.getItem(RKEY) || ''; } catch (e) {}
+    return v !== '0';
+  }
+  function setRemember(on) {
+    try { localStorage.setItem(RKEY, on ? '1' : '0'); } catch (e) {}
   }
 
   function api(path, opts) {
@@ -66,25 +93,26 @@
     });
   }
 
-  function sessionFrom(j, username) {
+  function sessionFrom(j, username, remember) {
     return {
       token: j.access_token,
       refresh: j.refresh_token,
       exp: Date.now() + (Number(j.expires_in || 3600) * 1000),
       uid: (j.user && j.user.id) || '',
-      username: normUser(username)
+      username: normUser(username),
+      remember: remember !== false
     };
   }
 
   /* ---------- الدخول ---------- */
-  function signIn(username, password) {
+  function signIn(username, password, remember) {
     if (!validUser(username)) return Promise.reject(new Error('اليوزر بحروف إنجليزي وأرقام من 3 لـ 20 حرف'));
     if (!password || String(password).length < 4) return Promise.reject(new Error('الباسورد 4 حروف أو أرقام على الأقل'));
     return api('/auth/v1/token?grant_type=password', {
       method: 'POST',
       body: { email: emailFor(username), password: pwForServer(password) }
     }).then(function (j) {
-      var s = sessionFrom(j, username);
+      var s = sessionFrom(j, username, remember);
       writeSession(s);
       return me(true).catch(function () { return s; }).then(function (m) {
         return { session: s, me: m };
@@ -207,7 +235,7 @@
       method: 'POST',
       body: { refresh_token: s.refresh }
     }).then(function (j) {
-      var ns = sessionFrom(j, s.username);
+      var ns = sessionFrom(j, s.username, s.remember);
       ns.uid = ns.uid || s.uid;
       writeSession(ns);
       return ns.token;
@@ -286,6 +314,8 @@
     validUser: validUser,
     session: session,
     signIn: signIn,
+    getRemember: getRemember,
+    setRemember: setRemember,
     createAccount: createAccount,
     freshToken: freshToken,
     me: me,
