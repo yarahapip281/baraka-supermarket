@@ -1497,14 +1497,23 @@
 
   function pinCfg() { return window.BARAKA_SUPABASE || {}; }
   function pinRowId() { return 'pin_' + (pinCfg().shopId || 'shop'); }
-  function pinHeaders() {
+  /* جدول settings بقى مقروء ومكتوب للأعضاء المسجلين بس — فبنبعت توكن الحساب
+     بدل المفتاح العام، وبنجدده الأول لو قرب يخلص. */
+  function pinHeaders(tok) {
     var cfg = pinCfg();
+    var s = (window.BarakaAuth && window.BarakaAuth.session) ? window.BarakaAuth.session() : null;
+    var t = tok || (s && s.token) || '';
     return {
       'apikey': cfg.anonKey,
-      'Authorization': 'Bearer ' + cfg.anonKey,
+      'Authorization': 'Bearer ' + (t || cfg.anonKey),
       'Content-Type': 'application/json',
       'x-shop-id': cfg.shopId
     };
+  }
+  function pinHeadersAsync() {
+    var A = window.BarakaAuth;
+    if (!A || !A.freshToken) return Promise.resolve(pinHeaders());
+    return A.freshToken().then(function (t) { return pinHeaders(t); }).catch(function () { return pinHeaders(); });
   }
   function pinFallback() { return String(pinCfg().pinHash || '').toLowerCase(); }
 
@@ -1512,7 +1521,7 @@
     var cfg = pinCfg();
     if (!cfg.url) { PIN_HASH = pinFallback(); return Promise.resolve(PIN_HASH); }
     var url = cfg.url + '/rest/v1/settings?select=data&id=eq.' + encodeURIComponent(pinRowId());
-    return fetch(url, { headers: pinHeaders() }).then(function (r) {
+    return pinHeadersAsync().then(function (hd) { return fetch(url, { headers: hd }); }).then(function (r) {
       if (!r.ok) throw new Error('settings_failed');
       return r.json();
     }).then(function (rows) {
@@ -1540,12 +1549,9 @@
       deleted: false,
       updated_at: now
     }];
-    var h = pinHeaders();
-    h.Prefer = 'resolution=merge-duplicates,return=minimal';
-    return fetch(cfg.url + '/rest/v1/settings?on_conflict=id', {
-      method: 'POST',
-      headers: h,
-      body: JSON.stringify(body)
+    return pinHeadersAsync().then(function (h) {
+      h.Prefer = 'resolution=merge-duplicates,return=minimal';
+      return fetch(cfg.url + '/rest/v1/settings?on_conflict=id', { method: 'POST', headers: h, body: JSON.stringify(body) });
     }).then(function (r) {
       if (!r.ok) throw new Error('save_failed');
       PIN_HASH = hash;
@@ -1595,7 +1601,7 @@
     var cfg = pinCfg();
     if (!cfg.url) return Promise.resolve('');
     var url = cfg.url + '/rest/v1/settings?select=data&id=eq.' + encodeURIComponent(usersRowId());
-    return fetch(url, { headers: pinHeaders() }).then(function (r) {
+    return pinHeadersAsync().then(function (hd) { return fetch(url, { headers: hd }); }).then(function (r) {
       if (!r.ok) throw new Error('settings_failed');
       return r.json();
     }).then(function (rows) {
@@ -1609,10 +1615,9 @@
     var cfg = pinCfg();
     var now = Date.now();
     var body = [{ id: usersRowId(), shop_id: cfg.shopId, data: { hash: hash, updatedAt: now }, deleted: false, updated_at: now }];
-    var h = pinHeaders();
-    h.Prefer = 'resolution=merge-duplicates,return=minimal';
-    return fetch(cfg.url + '/rest/v1/settings?on_conflict=id', {
-      method: 'POST', headers: h, body: JSON.stringify(body)
+    return pinHeadersAsync().then(function (h) {
+      h.Prefer = 'resolution=merge-duplicates,return=minimal';
+      return fetch(cfg.url + '/rest/v1/settings?on_conflict=id', { method: 'POST', headers: h, body: JSON.stringify(body) });
     }).then(function (r) {
       if (!r.ok) throw new Error('save_failed');
       USERS_HASH = hash;
