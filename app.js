@@ -2709,7 +2709,12 @@ function renderDamagedList() {
     setInterval(function () { if (!document.hidden) guardDevice(); }, 300000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) guardDevice(); });
     AUTH.me().then(function (row) {
-      if (!row) return;
+      /* مفيش صف في members = الحساب مش تابع للمحل: نخرج بدل ما نفتح له البرنامج */
+      if (!row) {
+        setAuthMsg('الحساب ده مش تابع للمحل. صاحب المحل يضيفه من شاشة المستخدمين.');
+        AUTH.signOut().then(function () { location.reload(); });
+        return;
+      }
       if (row) {
         MY_ROLE = row.role || 'owner';
         if (MY_ROLE === 'owner') MY_SCREENS = ALL_SCREENS;
