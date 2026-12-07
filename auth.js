@@ -18,6 +18,14 @@
   var SKEY = 'baraka_session_v1';
 
   function emailFor(u) { return String(u || '').trim().toLowerCase() + '@' + DOMAIN; }
+
+ /* السيرفر بيرفض أي باسورد أقل من 6 حروف. عشان 4 أو 5 أرقام تنفع، بنكمّل
+ الباسورد القصير بلاحقة ثابتة قبل ما يتبعت، وبنفس الطريقة وقت الدخول والتغيير. */
+ function pwForServer(p) {
+ var s = String(p || '');
+ if (s.length >= 6) return s;
+ return s + 'baraka'.slice(0, 6 - s.length);
+ }
   function normUser(u) { return String(u || '').trim().toLowerCase(); }
   function validUser(u) { return /^[a-z0-9._-]{3,20}$/.test(normUser(u)); }
 
@@ -74,7 +82,7 @@
     if (!password || String(password).length < 4) return Promise.reject(new Error('الباسورد 4 حروف أو أرقام على الأقل'));
     return api('/auth/v1/token?grant_type=password', {
       method: 'POST',
-      body: { email: emailFor(username), password: String(password) }
+      body: { email: emailFor(username), password: pwForServer(password) }
     }).then(function (j) {
       var s = sessionFrom(j, username);
       writeSession(s);
@@ -98,7 +106,7 @@
     var newUser = null;
     return api('/auth/v1/signup', {
       method: 'POST',
-      body: { email: emailFor(username), password: String(password) }
+      body: { email: emailFor(username), password: pwForServer(password) }
     }).then(function (j) {
       newUser = j && j.user;
       if (!newUser || !newUser.id) throw new Error('مقدرتش أعمل الحساب');
@@ -258,7 +266,7 @@
   function changePassword(newPassword) {
     if (!newPassword || String(newPassword).length < 4) return Promise.reject(new Error('الباسورد 4 حروف أو أرقام على الأقل'));
     return freshToken().then(function (t) {
-      return api('/auth/v1/user', { method: 'PUT', token: t, body: { password: String(newPassword) } });
+      return api('/auth/v1/user', { method: 'PUT', token: t, body: { password: pwForServer(newPassword) } });
     }).then(function () { return true; });
   }
 
