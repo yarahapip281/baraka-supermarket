@@ -2419,7 +2419,13 @@ function renderDamagedList() {
         location.reload();
       });
     }).catch(function (err) {
-      authErr('loginErr', (err && err.message) ? err.message : 'مقدرتش أدخل');
+      var msg = (err && err.message) ? err.message : 'مقدرتش أدخل';
+      /* لو الباسورد اللي اتكتب أقصر من ٦، البرنامج بيكمّله بلاحقة ثابتة قبل ما يبعته،
+         فمستحيل يطابق باسورد ٦ أرقام — نقول له عدّ الأرقام بدل الرسالة العامة. */
+      if (msg === 'اليوزر أو الباسورد غلط' && p && p.length < 6) {
+        msg = 'الباسورد اللي كتبته ' + p.length + ' حروف بس، والباسورد الصح أطول من كده — اكتبه كله.';
+      }
+      authErr('loginErr', msg);
       busy($('loginBtn'), false, 'دخول');
     });
   }
