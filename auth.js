@@ -283,6 +283,32 @@
     }).then(function () { return true; });
   }
 
+  /* صاحب المحل بس: يغيّر يوزر أو باسورد أو اسم عضو — نفس الحساب وبياناته زي ما هي */
+  function setMemberCredentials(id, username, password, name) {
+    return freshToken().then(function (t) {
+      return api('/rest/v1/rpc/member_set_credentials', {
+        method: 'POST', token: t,
+        body: {
+          p_target: id,
+          p_username: username || null,
+          p_password: password ? pwForServer(password) : null,
+          p_name: name || null
+        }
+      });
+    }).then(function (v) {
+      if (v && v.ok === false) {
+        var e = v.error || '';
+        if (e === 'taken') throw new Error('اليوزر ده موجود بالفعل، اختار يوزر تاني');
+        if (e === 'username') throw new Error('اليوزر بحروف إنجليزي وأرقام من 3 لـ 20 حرف');
+        if (e === 'password') throw new Error('الباسورد 4 حروف أو أرقام على الأقل');
+        if (e === 'not_owner') throw new Error('التعديل ده لصاحب المحل بس');
+        if (e === 'not_member') throw new Error('الحساب ده مش موجود');
+        throw new Error('مقدرتش أحفظ التعديل');
+      }
+      return true;
+    });
+  }
+
   /* ---------- بيانات العضو: الاسم والتليفون وتاريخ الميلاد والصورة ---------- */
   function saveProfile(d) {
     d = d || {};
@@ -391,6 +417,7 @@
     shopHasMembers: shopHasMembers,
     checkMembership: checkMembership,
     membershipWatch: membershipWatch,
+    setMemberCredentials: setMemberCredentials,
     saveProfile: saveProfile,
     changePassword: changePassword,
     signOut: signOut

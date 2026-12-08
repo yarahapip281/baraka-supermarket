@@ -2500,6 +2500,7 @@ function renderDamagedList() {
   var MY_ROLE = null;
   var MY_SCREENS = null;
   var editMemberId = null;
+  var editMemberUser = null;
 
   function isOwner() { return MY_ROLE === null || MY_ROLE === 'owner'; }
   /* صاحب المحل معروف من الدور المحفوظ في الجلسة، حتى قبل ما بياناته توصل من السيرفر */
@@ -2685,12 +2686,22 @@ function renderDamagedList() {
     });
   }
 
+  function passLabel(text, ph) {
+    if ($('uPassWrap')) {
+      var sp = $('uPassWrap').querySelector('span');
+      if (sp) sp.textContent = text;
+    }
+    if ($('uPass')) $('uPass').placeholder = ph;
+  }
+
   function resetUserForm() {
     editMemberId = null;
+    editMemberUser = null;
     if ($('uName')) { $('uName').value = ''; $('uName').readOnly = false; }
     if ($('uUser')) { $('uUser').value = ''; $('uUser').readOnly = false; }
     if ($('uPass')) $('uPass').value = '';
     if ($('uPassWrap')) $('uPassWrap').hidden = false;
+    passLabel('الباسورد (4 على الأقل)', '••••••');
     if ($('userFormTitle')) $('userFormTitle').textContent = 'حساب جديد';
     if ($('uCancelEdit')) $('uCancelEdit').hidden = true;
     if ($('uAdd')) $('uAdd').textContent = 'ضيف الحساب';
@@ -2699,9 +2710,12 @@ function renderDamagedList() {
 
   function startEditMember(m) {
     editMemberId = m.id;
+    editMemberUser = m.username;
     if ($('uName')) { $('uName').value = m.name || m.username; }
-    if ($('uUser')) { $('uUser').value = m.username; $('uUser').readOnly = true; }
-    if ($('uPassWrap')) $('uPassWrap').hidden = true;
+    if ($('uUser')) { $('uUser').value = m.username; $('uUser').readOnly = false; }
+    if ($('uPass')) $('uPass').value = '';
+    if ($('uPassWrap')) $('uPassWrap').hidden = false;
+    passLabel('باسورد جديد (سيبه فاضي لو مش هتغيّره)', 'باسورد جديد لو عايز تغيّره');
     if ($('userFormTitle')) $('userFormTitle').textContent = 'صلاحيات ' + (m.name || m.username);
     if ($('uCancelEdit')) $('uCancelEdit').hidden = false;
     if ($('uAdd')) $('uAdd').textContent = 'احفظ الصلاحيات';
@@ -2718,14 +2732,26 @@ function renderDamagedList() {
     authErr('uErr', '');
     if (!isOwner()) { authErr('uErr', 'إضافة المستخدمين لصاحب المحل بس'); return; }
     if (editMemberId) {
+      var newU = String(u || '').trim().toLowerCase();
+      var newP = String(p || '');
+      var userChanged = !!newU && newU !== editMemberUser;
+      if (newU && !AUTH.validUser(newU)) { authErr('uErr', 'اليوزر بحروف إنجليزي وأرقام من 3 لـ 20 حرف'); return; }
+      if (newP && newP.length < 4) { authErr('uErr', 'الباسورد 4 حروف أو أرقام على الأقل'); return; }
       busy($('uAdd'), true, 'بيحفظ...');
-      AUTH.updateScreens(editMemberId, screens).then(function () {
+      var job = Promise.resolve(true);
+      if (userChanged || newP || name) {
+        job = AUTH.setMemberCredentials(editMemberId, userChanged ? newU : null, newP || null, name || null);
+      }
+      job.then(function () {
+        return AUTH.updateScreens(editMemberId, screens);
+      }).then(function () {
         busy($('uAdd'), false, 'ضيف الحساب');
+        var msg = (userChanged || newP) ? 'اتحفظت بيانات الدخول' : 'اتحفظت الصلاحيات';
         resetUserForm();
         renderUsers();
-        toast('اتحفظت الصلاحيات');
-      }).catch(function () {
-        authErr('uErr', 'مقدرتش أحفظ الصلاحيات — اتأكد من النت');
+        toast(msg);
+      }).catch(function (err) {
+        authErr('uErr', (err && err.message) ? err.message : 'مقدرتش أحفظ — اتأكد من النت');
         busy($('uAdd'), false, 'احفظ الصلاحيات');
       });
       return;
