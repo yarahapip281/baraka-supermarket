@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=20261208q">
+<link rel="stylesheet" href="styles.css?v=20261208r">
 </head>
 <body>
 
@@ -113,9 +113,14 @@
             <input id="outAmount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0">
           </label>
           <label class="field">
-            <span>خرج عشان إيه</span>
-            <input id="outReason" type="text" autocomplete="off" placeholder="مثال: بضاعة">
+            <span>دفعته عشان إيه</span>
+            <input id="outReason" type="text" autocomplete="off" placeholder="مثال: بضاعة، أو اسم المورد">
           </label>
+        </div>
+        <ul id="outSug" class="suggestions" hidden></ul>
+        <div id="outRepChip" class="out-rep-chip" hidden>
+          <span id="outRepChipTxt"></span>
+          <button id="outRepClear" class="btn tiny ghost" type="button">شيل</button>
         </div>
         <p class="form-error" id="outErr" hidden></p>
         <button id="outSave" class="btn primary" type="button">سجّل الخروج</button>
@@ -702,6 +707,6 @@
 <script src="supabase-config.js"></script>
 <script src="auth.js?v=20261208d"></script>
 <script src="sync.js?v=20261208a"></script>
-<script src="app.js?v=20261208x"></script>
+<script src="app.js?v=20261208y"></script>
 </body>
 </html>
