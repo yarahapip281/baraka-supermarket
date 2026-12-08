@@ -29,6 +29,7 @@
     products: 'baraka_products_v1',
     sales: 'baraka_sales_v1',
     damaged: 'baraka_damaged_v1',
+    reps: 'baraka_reps_v1',
     outbox: 'baraka_outbox_v1',
     meta: 'baraka_meta_v1'
   };
@@ -154,12 +155,14 @@
   var productsRepo = makeRepo(K.products, 'products');
   var salesRepo = makeRepo(K.sales, 'sales');
   var damagedRepo = makeRepo(K.damaged, 'damaged');
+  var repsRepo = makeRepo(K.reps, 'reps');
 
   /* ---------- واجهة عامة ---------- */
   var BarakaDB = {
     products: productsRepo,
     sales: salesRepo,
     damaged: damagedRepo,
+    reps: repsRepo,
 
     /* اشترك في أي تغيير في البيانات */
     subscribe: function (fn) {
@@ -192,7 +195,7 @@
     /* تطبيق تغييرات جاية من السيرفر (من غير ما ترجع للطابور) */
     applyRemote: function (changes) {
       if (!changes || !changes.length) return 0;
-      var map = { products: K.products, sales: K.sales, damaged: K.damaged };
+      var map = { products: K.products, sales: K.sales, damaged: K.damaged, reps: K.reps };
       var byKey = {};
       changes.forEach(function (c) {
         var key = map[c.entity];
@@ -269,8 +272,8 @@
     /* عدادات سريعة */
     counts: function () {
       var self = this;
-      return Promise.all([self.products.list(), self.sales.list(), self.damaged.list()]).then(function (r) {
-        return { products: r[0].length, sales: r[1].length, damaged: r[2].length };
+      return Promise.all([self.products.list(), self.sales.list(), self.damaged.list(), self.reps.list()]).then(function (r) {
+        return { products: r[0].length, sales: r[1].length, damaged: r[2].length, reps: r[3].length };
       });
     }
   };

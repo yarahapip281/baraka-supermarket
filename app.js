@@ -11,6 +11,7 @@
   var products = [];
   var sales = [];
   var damaged = [];
+  var reps = [];
 
   var cart = [];
   var editingId = null;
@@ -87,10 +88,11 @@
 
   /* ===== تحميل البيانات من طبقة التخزين ===== */
   function refresh() {
-    return Promise.all([DB.products.list(), DB.sales.list(), DB.damaged.list()]).then(function (r) {
+    return Promise.all([DB.products.list(), DB.sales.list(), DB.damaged.list(), DB.reps.list()]).then(function (r) {
       products = r[0] || [];
       sales = r[1] || [];
       damaged = r[2] || [];
+      reps = r[3] || [];
     });
   }
 
@@ -168,7 +170,7 @@
       return;
     }
     if (name !== 'sale' && !allowed(name)) { toast('الشاشة دي مش متاحة لحسابك'); return; }
-    ['sale', 'products', 'stock', 'damaged', 'reports', 'users'].forEach(function (v) {
+    ['sale', 'products', 'stock', 'damaged', 'reports', 'reps', 'users'].forEach(function (v) {
       var sec = $('view-' + v);
       if (sec) sec.hidden = (v !== name);
     });
@@ -180,6 +182,7 @@
     if (name === 'stock') renderStockList();
     if (name === 'damaged') renderDamagedList();
     if (name === 'reports') renderReports();
+    if (name === 'reps') renderReps();
     if (name === 'users') renderUsers();
     if (name === 'sale') { renderOutList(); $('saleName').focus(); }
     closeMenu();
@@ -193,6 +196,7 @@
     renderStockList();
     renderDamagedList();
     renderReports();
+    renderReps();
     renderSyncNote();
     renderExpiryWarnings();
   }
@@ -1227,6 +1231,28 @@
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
           URL.revokeObjectURL(url);
           resolve(canvas.toDataURL('image/jpeg', 0.68));
+        } catch (e) { reject(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('bad image')); };
+      img.src = url;
+    });
+  }
+
+  function compressPhoto(file, maxSide, quality) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var side = maxSide || 900;
+          var scale = Math.min(1, side / Math.max(img.width, img.height));
+          var w = Math.max(1, Math.round(img.width * scale));
+          var h = Math.max(1, Math.round(img.height * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/jpeg', quality || 0.62));
         } catch (e) { reject(e); }
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('bad image')); };
@@ -2544,6 +2570,40 @@ function renderDamagedList() {
         toast('مش قادر أقرا الصورة دي، جرب صورة تانية');
       });
     });
+    /* المندوبين */
+    if ($('repForm')) $('repForm').addEventListener('submit', saveRep);
+    if ($('rCancel')) $('rCancel').addEventListener('click', function () { resetRepForm(); renderReps(); });
+    if ($('repPayOk')) $('repPayOk').addEventListener('click', addRepEntry);
+    if ($('repPayCancel')) $('repPayCancel').addEventListener('click', function () {
+      $('repPayModal').hidden = true;
+      repPayTarget = null;
+      repPayPhoto = null;
+    });
+    if ($('repPayPhoto')) $('repPayPhoto').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      compressPhoto(file, 900, 0.62).then(function (dataUrl) {
+        repPayPhoto = dataUrl;
+        $('repPayImg').src = dataUrl;
+        $('repPayPreview').hidden = false;
+        $('repPayPhotoLabel').textContent = 'تغيير صورة الفاتورة';
+      }).catch(function () { toast('مش قادر أقرا الصورة دي، جرب صورة تانية'); });
+    });
+    if ($('repPayPhotoClear')) $('repPayPhotoClear').addEventListener('click', function () {
+      repPayPhoto = null;
+      $('repPayPhoto').value = '';
+      $('repPayImg').removeAttribute('src');
+      $('repPayPreview').hidden = true;
+      $('repPayPhotoLabel').textContent = 'صوّر الفاتورة';
+    });
+    if ($('photoModalClose')) $('photoModalClose').addEventListener('click', function () {
+      $('photoModal').hidden = true;
+      $('photoModalImg').removeAttribute('src');
+    });
+    if ($('photoModal')) $('photoModal').addEventListener('click', function (ev) {
+      if (ev.target === $('photoModal')) { $('photoModal').hidden = true; }
+    });
+
     $('pPhotoClear').addEventListener('click', function () {
       photoData = null;
       $('pPhoto').value = '';
@@ -2693,7 +2753,7 @@ function renderDamagedList() {
   }
 
   /* الأربعة (وأي تليفون تاني) زي بعض: مفيش صلاحيات مختلفة */
-  var ALL_SCREENS = ['sale', 'products', 'stock', 'damaged', 'reports', 'users', 'share', 'logout', 'delinv'];
+  var ALL_SCREENS = ['sale', 'products', 'stock', 'damaged', 'reports', 'reps', 'users', 'share', 'logout', 'delinv'];
   var MY_ROLE = null;
   var MY_SCREENS = null;
   var editMemberId = null;
@@ -2731,6 +2791,294 @@ function renderDamagedList() {
     if (ru) ru.hidden = !allowed('delinv');
     var nu = $('navUsers');
     if (nu) nu.hidden = !isOwner();
+  }
+
+  /* ===== المندوبين / التجار ===== */
+  var editRepId = null;
+  var repPayTarget = null;
+  var repPayPhoto = null;
+  var repOpenId = null;
+
+  function repTotals(r) {
+    var paid = 0, goods = 0;
+    ((r && r.entries) || []).forEach(function (e) {
+      var v = num(e.amount);
+      if (e.type === 'pay') paid += v;
+      else if (e.type === 'goods') goods += v;
+    });
+    return { paid: paid, goods: goods, diff: goods - paid };
+  }
+
+  function repBit(label, value, cls) {
+    var b = document.createElement('div');
+    b.className = 'rep-bit' + (cls ? ' ' + cls : '');
+    var l = document.createElement('span');
+    l.className = 'rep-bit-l';
+    l.textContent = label;
+    var v = document.createElement('b');
+    v.className = 'rep-bit-v';
+    v.textContent = value;
+    b.appendChild(l);
+    b.appendChild(v);
+    return b;
+  }
+
+  function repBtn(text, kind, fn) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn tiny ' + (kind === 'primary' ? 'primary' : 'ghost');
+    b.textContent = text;
+    b.addEventListener('click', fn);
+    return b;
+  }
+
+  function repErr(msg) {
+    var el = $('rError');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.hidden = !msg;
+  }
+
+  function resetRepForm() {
+    editRepId = null;
+    ['rName', 'rPhone', 'rCompany', 'rProducts'].forEach(function (id) { if ($(id)) $(id).value = ''; });
+    if ($('repFormTitle')) $('repFormTitle').textContent = 'إضافة مندوب / تاجر جديد';
+    if ($('rSave')) $('rSave').textContent = 'حفظ المندوب';
+    if ($('rCancel')) $('rCancel').hidden = true;
+    repErr('');
+  }
+
+  function startEditRep(r) {
+    editRepId = r.id;
+    $('rName').value = r.name || '';
+    $('rPhone').value = r.phone || '';
+    $('rCompany').value = r.company || '';
+    $('rProducts').value = r.products || '';
+    if ($('repFormTitle')) $('repFormTitle').textContent = 'تعديل بيانات: ' + (r.name || '');
+    if ($('rSave')) $('rSave').textContent = 'احفظ التعديلات';
+    if ($('rCancel')) $('rCancel').hidden = false;
+    window.scrollTo(0, 0);
+    $('rName').focus();
+  }
+
+  function saveRep(e) {
+    if (e) e.preventDefault();
+    var name = ($('rName').value || '').trim();
+    if (!name) { repErr('اكتب اسم المندوب الأول'); $('rName').focus(); return; }
+    var rec = {
+      name: name,
+      phone: ($('rPhone').value || '').trim(),
+      company: ($('rCompany').value || '').trim(),
+      products: ($('rProducts').value || '').trim()
+    };
+    var old = editRepId ? reps.filter(function (x) { return x.id === editRepId; })[0] : null;
+    if (old) {
+      rec.id = old.id;
+      rec.entries = old.entries || [];
+      rec.createdAt = old.createdAt;
+    }
+    DB.reps.save(rec).then(function () {
+      resetRepForm();
+      return refreshAndRender().then(function () { toast(old ? 'اتحفظ التعديل' : 'اتضاف المندوب'); });
+    }).catch(storageProblem);
+  }
+
+  function askDeleteRep(r) {
+    if (!window.confirm('هتحذف «' + (r.name || '') + '» وحسابه كله. متأكد؟')) return;
+    DB.reps.remove(r.id).then(function () {
+      if (editRepId === r.id) resetRepForm();
+      if (repOpenId === r.id) repOpenId = null;
+      return refreshAndRender().then(function () { toast('اتحذف المندوب'); });
+    }).catch(storageProblem);
+  }
+
+  function askDeleteRepEntry(rep, entry) {
+    if (!window.confirm('هتحذف الحركة دي من حساب ' + (rep.name || '') + '؟')) return;
+    var entries = (rep.entries || []).filter(function (e) { return e.id !== entry.id; });
+    DB.reps.save(Object.assign({}, rep, { entries: entries })).then(function () {
+      return refreshAndRender().then(function () { toast('اتحذفت الحركة'); });
+    }).catch(storageProblem);
+  }
+
+  function openPhoto(src) {
+    if (!src || !$('photoModalImg')) return;
+    $('photoModalImg').src = src;
+    $('photoModal').hidden = false;
+  }
+
+  function openRepPay(r, type) {
+    repPayTarget = { id: r.id, type: type };
+    repPayPhoto = null;
+    $('repPayTitle').textContent = type === 'pay' ? 'دفعت للمندوب' : 'خدت منه بضاعة';
+    $('repPayWho').textContent = (r.name || '') + (r.company ? ' — ' + r.company : '');
+    $('repPayAmount').value = '';
+    $('repPayNote').value = '';
+    $('repPayPhoto').value = '';
+    $('repPayPhotoLabel').textContent = 'صوّر الفاتورة';
+    $('repPayPreview').hidden = true;
+    $('repPayErr').hidden = true;
+    $('repPayModal').hidden = false;
+    setTimeout(function () { $('repPayAmount').focus(); }, 80);
+  }
+
+  function addRepEntry() {
+    if (!repPayTarget) return;
+    var amount = num($('repPayAmount').value);
+    if (!amount || amount <= 0) {
+      $('repPayErr').textContent = 'اكتب مبلغ أكبر من صفر';
+      $('repPayErr').hidden = false;
+      $('repPayAmount').focus();
+      return;
+    }
+    var rep = reps.filter(function (x) { return x.id === repPayTarget.id; })[0];
+    if (!rep) { $('repPayModal').hidden = true; return; }
+    var entries = (rep.entries || []).slice();
+    entries.push({
+      id: uid(),
+      type: repPayTarget.type,
+      amount: Math.round(amount * 100) / 100,
+      note: ($('repPayNote').value || '').trim(),
+      ts: Date.now(),
+      photo: repPayPhoto || null
+    });
+    DB.reps.save(Object.assign({}, rep, { entries: entries })).then(function () {
+      $('repPayModal').hidden = true;
+      repPayTarget = null;
+      repPayPhoto = null;
+      return refreshAndRender().then(function () { toast('اتسجلت الحركة'); });
+    }).catch(storageProblem);
+  }
+
+  function repEntryRow(rep, e) {
+    var row = document.createElement('li');
+    row.className = 'rep-entry';
+    var main = document.createElement('div');
+    main.className = 'rep-entry-main';
+    var t = document.createElement('span');
+    t.className = 'rep-entry-t ' + (e.type === 'pay' ? 'pay' : 'goods');
+    t.textContent = (e.type === 'pay' ? 'دفعت له: ' : 'بضاعة منه: ') + money(e.amount);
+    main.appendChild(t);
+    if (e.note) {
+      var n = document.createElement('span');
+      n.className = 'rep-entry-n';
+      n.textContent = e.note;
+      main.appendChild(n);
+    }
+    var when = document.createElement('span');
+    when.className = 'rep-entry-d';
+    var ts = e.ts || Date.now();
+    when.textContent = fmtDay(dayKey(ts)) + ' — ' + timeLabel(ts);
+    main.appendChild(when);
+    row.appendChild(main);
+    if (e.photo) {
+      var thumb = document.createElement('img');
+      thumb.className = 'rep-thumb';
+      thumb.src = e.photo;
+      thumb.alt = 'صورة الفاتورة';
+      thumb.addEventListener('click', function () { openPhoto(e.photo); });
+      row.appendChild(thumb);
+    }
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'mini-btn danger';
+    del.setAttribute('aria-label', 'حذف الحركة');
+    del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>';
+    del.addEventListener('click', function () { askDeleteRepEntry(rep, e); });
+    row.appendChild(del);
+    return row;
+  }
+
+  function renderReps() {
+    var list = $('repList');
+    if (!list) return;
+    list.textContent = '';
+    var arr = reps.slice().sort(function (a, b) {
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ar');
+    });
+    if ($('rCount')) $('rCount').textContent = arr.length;
+    if ($('repEmpty')) $('repEmpty').hidden = arr.length > 0;
+    arr.forEach(function (r) {
+      var li = document.createElement('li');
+      li.className = 'rep-card';
+
+      var head = document.createElement('div');
+      head.className = 'rep-head';
+      var nm = document.createElement('div');
+      nm.className = 'rep-name';
+      nm.textContent = r.name || 'مندوب';
+      head.appendChild(nm);
+      if (r.company) {
+        var co = document.createElement('span');
+        co.className = 'rep-co';
+        co.textContent = r.company;
+        head.appendChild(co);
+      }
+      li.appendChild(head);
+
+      if (r.phone || r.products) {
+        var bits = document.createElement('div');
+        bits.className = 'rep-bits';
+        if (r.phone) {
+          var ph = document.createElement('a');
+          ph.className = 'rep-phone';
+          ph.href = 'tel:' + digits(r.phone);
+          ph.textContent = 'تليفون: ' + r.phone;
+          bits.appendChild(ph);
+        }
+        if (r.products) {
+          var prd = document.createElement('span');
+          prd.className = 'rep-prod';
+          prd.textContent = 'منتجات: ' + r.products;
+          bits.appendChild(prd);
+        }
+        li.appendChild(bits);
+      }
+
+      var tot = repTotals(r);
+      var nums = document.createElement('div');
+      nums.className = 'rep-nums';
+      nums.appendChild(repBit('دفعت له', money(tot.paid)));
+      nums.appendChild(repBit('بضاعة منه', money(tot.goods)));
+      if (Math.abs(tot.diff) < 0.005) nums.appendChild(repBit('الباقي', 'متصافي', 'rep-zero'));
+      else if (tot.diff > 0) nums.appendChild(repBit('الباقي', money(tot.diff) + ' ليه', 'rep-him'));
+      else nums.appendChild(repBit('الباقي', money(-tot.diff) + ' عليه', 'rep-me'));
+      li.appendChild(nums);
+
+      var acts = document.createElement('div');
+      acts.className = 'rep-acts';
+      acts.appendChild(repBtn('دفعت له', 'primary', function () { openRepPay(r, 'pay'); }));
+      acts.appendChild(repBtn('خدت منه بضاعة', 'ghost', function () { openRepPay(r, 'goods'); }));
+      var n = (r.entries || []).length;
+      acts.appendChild(repBtn('الحساب' + (n ? ' (' + n + ')' : ''), 'ghost', function () {
+        repOpenId = (repOpenId === r.id) ? null : r.id;
+        renderReps();
+      }));
+      acts.appendChild(repBtn('تعديل', 'ghost', function () { startEditRep(r); }));
+      li.appendChild(acts);
+
+      if (repOpenId === r.id) {
+        var box = document.createElement('ul');
+        box.className = 'rep-entries';
+        var entries = (r.entries || []).slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+        if (!entries.length) {
+          var none = document.createElement('li');
+          none.className = 'rep-entry-none';
+          none.textContent = 'مفيش حركات لسه. اضغط «دفعت له» أو «خدت منه بضاعة».';
+          box.appendChild(none);
+        } else {
+          entries.forEach(function (e) { box.appendChild(repEntryRow(r, e)); });
+        }
+        li.appendChild(box);
+        var delRep = document.createElement('button');
+        delRep.type = 'button';
+        delRep.className = 'btn tiny ghost rep-del';
+        delRep.textContent = 'حذف المندوب';
+        delRep.addEventListener('click', function () { askDeleteRep(r); });
+        li.appendChild(delRep);
+      }
+
+      list.appendChild(li);
+    });
   }
 
   function fmtDay(d) {
@@ -2806,7 +3154,7 @@ function renderDamagedList() {
         }
         var perm = document.createElement('div');
         perm.className = 'user-perm';
-        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', users: 'المستخدمين', share: 'مشاركة', logout: 'تسجيل الخروج', delinv: 'حذف الفواتير' };
+        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', reps: 'المندوبين', users: 'المستخدمين', share: 'مشاركة', logout: 'تسجيل الخروج', delinv: 'حذف الفواتير' };
         var sc = (m.role === 'owner') ? ALL_SCREENS : (m.screens && m.screens.length ? m.screens : ALL_SCREENS);
         perm.textContent = 'يشوف: ' + sc.map(function (k) { return names[k] || k; }).join(' · ');
         li.appendChild(perm);

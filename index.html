@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=20261208o">
+<link rel="stylesheet" href="styles.css?v=20261208p">
 </head>
 <body>
 
@@ -430,6 +430,7 @@
         <label class="perm"><input type="checkbox" value="share"> مشاركة</label>
         <label class="perm"><input type="checkbox" value="logout"> تسجيل الخروج</label>
         <label class="perm"><input type="checkbox" value="delinv"> حذف الفواتير</label>
+        <label class="perm"><input type="checkbox" value="reps"> المندوبين</label>
       </div>
       <p class="pin-err" id="uErr" hidden></p>
       <button class="btn primary" id="uAdd" type="submit">ضيف الحساب</button>
@@ -440,6 +441,37 @@
       <button class="btn ghost" id="btnChangePass" type="button">تغيير باسورد حسابي</button>
       <button class="btn ghost" id="btnLogout" type="button">تسجيل الخروج</button>
     </div>
+  </section>
+
+  <section id="view-reps" class="view" hidden>
+    <h2 class="view-title" id="repFormTitle">إضافة مندوب / تاجر جديد</h2>
+    <form id="repForm" class="card form" novalidate>
+      <label class="field">
+        <span>اسم المندوب</span>
+        <input id="rName" type="text" autocomplete="off" placeholder="مثال: عم رجب">
+      </label>
+      <label class="field">
+        <span>رقم التليفون</span>
+        <input id="rPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="مثال: 01000000000">
+      </label>
+      <label class="field">
+        <span>اسم الشركة</span>
+        <input id="rCompany" type="text" autocomplete="off" placeholder="مثال: شركة النور للتوزيع">
+      </label>
+      <label class="field">
+        <span>المنتجات بتاعته</span>
+        <input id="rProducts" type="text" autocomplete="off" placeholder="مثال: شيبسي، جبنة، عصير">
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn primary" id="rSave">حفظ المندوب</button>
+        <button type="button" class="btn ghost" id="rCancel" hidden>إلغاء التعديل</button>
+      </div>
+      <p class="form-error" id="rError" hidden></p>
+    </form>
+
+    <h2 class="view-title">المندوبين (<span id="rCount">0</span>)</h2>
+    <ul id="repList" class="rep-list"></ul>
+    <div id="repEmpty" class="empty" hidden>لسه مفيش مندوبين. اكتب اسم المندوب فوق واحفظ.</div>
   </section>
 
 </main>
@@ -464,6 +496,10 @@
   <button class="tab" type="button" data-view="reports">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V6M10 20V11M16 20V8M22 20H2"/></svg>
     <span>المبيعات</span>
+  </button>
+  <button class="tab" type="button" data-view="reps">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-1.6a3.4 3.4 0 0 1 3.4-3.4h3.2a3.4 3.4 0 0 1 3.4 3.4V20"/><circle cx="8.3" cy="8" r="3"/><path d="M15 7h6M18 4v6"/></svg>
+    <span>المندوبين</span>
   </button>
 </nav>
 
@@ -606,6 +642,47 @@
   </div>
 </div>
 
+<div id="repPayModal" class="modal" hidden>
+  <div class="modal-card">
+    <h3 class="modal-title" id="repPayTitle">دفعت للمندوب</h3>
+    <p class="modal-sub" id="repPayWho"></p>
+    <label class="field">
+      <span>المبلغ (ج.م)</span>
+      <input id="repPayAmount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="مثال: 500">
+    </label>
+    <label class="field">
+      <span>ملاحظة (اختياري)</span>
+      <input id="repPayNote" type="text" autocomplete="off" placeholder="مثال: دفعة تحت الحساب">
+    </label>
+    <div class="field">
+      <span>صورة الفاتورة (اختياري)</span>
+      <div class="photo-row">
+        <label class="photo-pick" for="repPayPhoto">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg>
+          <span id="repPayPhotoLabel">صوّر الفاتورة</span>
+        </label>
+        <input id="repPayPhoto" type="file" accept="image/*" capture="environment" hidden>
+        <div id="repPayPreview" class="photo-preview" hidden>
+          <img id="repPayImg" alt="صورة الفاتورة">
+          <button id="repPayPhotoClear" class="btn tiny ghost" type="button">حذف الصورة</button>
+        </div>
+      </div>
+    </div>
+    <div class="pay-actions">
+      <button class="btn primary" id="repPayOk" type="button">تسجيل</button>
+      <button class="btn ghost" id="repPayCancel" type="button">إلغاء</button>
+    </div>
+    <p class="form-error" id="repPayErr" hidden></p>
+  </div>
+</div>
+
+<div id="photoModal" class="modal" hidden>
+  <div class="modal-card">
+    <img id="photoModalImg" class="photo-full" alt="صورة الفاتورة">
+    <button class="btn ghost block" id="photoModalClose" type="button">تمام</button>
+  </div>
+</div>
+
 <div id="receiptModal" class="modal" hidden>
   <div class="modal-card receipt-card">
     <div class="receipt" id="receiptBody"></div>
@@ -625,6 +702,6 @@
 <script src="supabase-config.js"></script>
 <script src="auth.js?v=20261208d"></script>
 <script src="sync.js?v=20261207z"></script>
-<script src="app.js?v=20261208s"></script>
+<script src="app.js?v=20261208t"></script>
 </body>
 </html>

@@ -495,6 +495,36 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 .kg-btn{flex:1 1 28%;min-width:0;padding:8px 6px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:800;font-family:inherit;font-size:13px;color:#17222b;cursor:pointer}
 .kg-btn.on{background:var(--green);color:#fff;border-color:var(--green)}
 .cart-units{font-size:12px;color:#1b6b3a;font-weight:700}
+/* ===== المندوبين / التجار ===== */
+.rep-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rep-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rep-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.rep-name{font-weight:800;font-size:15px;color:#17222b}
+.rep-co{font-size:11.5px;font-weight:700;color:#1b6b3a;background:#eaf5ee;border-radius:8px;padding:2px 8px}
+.rep-bits{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;color:#5b6a76;margin-bottom:8px}
+.rep-phone{color:#1b6b3a;font-weight:700;text-decoration:none}
+.rep-nums{display:flex;gap:6px}
+.rep-bit{flex:1;min-width:0;background:#f7f9f8;border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center}
+.rep-bit-l{display:block;font-size:11px;color:#5b6a76;font-weight:700}
+.rep-bit-v{display:block;font-size:13px;font-weight:800;color:#17222b;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rep-him{background:#fdf1f0;border-color:#f2d6d3}
+.rep-him .rep-bit-v{color:var(--danger)}
+.rep-me{background:#eaf5ee;border-color:#cfe6d8}
+.rep-me .rep-bit-v{color:#1b6b3a}
+.rep-zero .rep-bit-v{color:#5b6a76}
+.rep-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rep-entries{list-style:none;margin:8px 0 0;padding:8px 0 0;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px}
+.rep-entry{display:flex;align-items:flex-start;gap:8px}
+.rep-entry-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rep-entry-t{font-size:13px;font-weight:800}
+.rep-entry-t.pay{color:#1b6b3a}
+.rep-entry-t.goods{color:#a5541b}
+.rep-entry-n{font-size:12px;color:#5b6a76}
+.rep-entry-d{font-size:11px;color:#8794a0}
+.rep-thumb{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer;flex:0 0 auto}
+.rep-entry-none{font-size:12.5px;color:#5b6a76}
+.rep-del{margin-top:8px;color:var(--danger)}
+.photo-full{width:100%;max-height:70vh;object-fit:contain;border-radius:10px;background:#f2f4f3}
 
 /* ===== فلوس خارجة من المحل ===== */
 .out-box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 0}

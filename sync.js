@@ -6,7 +6,7 @@
    وكل صف في قاعدة البيانات مربوط بالمفتاح ده، فالجهاز بيشوف
    ويعدّل بيانات المحل بس.
 
-   - 3 جداول: products | sales | damaged
+   - 4 جداول: products | sales | damaged | reps
      كل صف: id (text), shop_id (text), data (jsonb),
             deleted (bool), updated_at (bigint)
    - الجديد بيظهر على التاني خلال ثواني (مزامنة دورية + عند
@@ -22,7 +22,7 @@
   /* لو مفيش إعدادات التطبيق بيفضل شغال محلي */
   if (!cfg || !cfg.url || !cfg.anonKey || !cfg.shopId || !DB) return;
 
-  var ENTITIES = ['products', 'sales', 'damaged'];
+  var ENTITIES = ['products', 'sales', 'damaged', 'reps'];
   var authToken = null;   /* توكن الحساب اللي داخل — بيتجدد لوحده */
   var POLL_MS = 10000;
   var OVERLAP_MS = 15 * 60 * 1000;
