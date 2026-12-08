@@ -591,6 +591,16 @@
     clearSaleSearch();
   }
 
+  /* دوسة على الصنف: لو ليه علبة/كرتونة نفتح اختيار الوحدة والكمية،
+     ولو وحدة بس يتحط في الفاتورة على طول */
+  function chooseProduct(p) {
+    if (!p) return;
+    var hasPack = unitMultiplier(p, 'box') > 0 || unitMultiplier(p, 'carton') > 0;
+    if (hasPack) { openPick(p); return; }
+    addToCart(p, 'unit', 1);
+    clearSaleSearch();
+  }
+
   function renderSaleSuggestions() {
     var q = $('saleName').value;
     var list = $('suggestions');
@@ -621,7 +631,7 @@
 
       btn.appendChild(main); btn.appendChild(price);
       btn.addEventListener('click', function () {
-        openPick(p);
+        chooseProduct(p);
       });
       li.appendChild(btn);
       list.appendChild(li);
@@ -2265,7 +2275,7 @@ function renderDamagedList() {
       var q = $('saleName').value.trim();
       if (!q) return;
       var p = searchProducts(q)[0];
-      if (p) { openPick(p); }
+      if (p) { chooseProduct(p); }
       else { renderSaleSuggestions(); toast('مفيش صنف بالاسم ده'); }
     });
 
