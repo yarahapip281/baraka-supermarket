@@ -1148,7 +1148,7 @@
         prod.textContent = 'إنتاج: ' + p.prodDate;
         meta.appendChild(prod);
       }
-      if (p.stock != null) {
+      if (p.stock != null && !p.weight) {
         var cnt = document.createElement('span');
         cnt.className = 'p-count' + (Number(p.stock) <= 0 ? ' p-count-low' : '');
         cnt.textContent = 'العدد: ' + p.stock;
