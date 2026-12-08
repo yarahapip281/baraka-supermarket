@@ -2718,7 +2718,7 @@ function renderDamagedList() {
     passLabel('باسورد جديد (سيبه فاضي لو مش هتغيّره)', 'باسورد جديد لو عايز تغيّره');
     if ($('userFormTitle')) $('userFormTitle').textContent = 'صلاحيات ' + (m.name || m.username);
     if ($('uCancelEdit')) $('uCancelEdit').hidden = false;
-    if ($('uAdd')) $('uAdd').textContent = 'احفظ الصلاحيات';
+    if ($('uAdd')) $('uAdd').textContent = 'احفظ التعديلات';
     setPickedScreens(m.screens);
     if ($('userForm')) $('userForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
@@ -2752,7 +2752,7 @@ function renderDamagedList() {
         toast(msg);
       }).catch(function (err) {
         authErr('uErr', (err && err.message) ? err.message : 'مقدرتش أحفظ — اتأكد من النت');
-        busy($('uAdd'), false, 'احفظ الصلاحيات');
+        busy($('uAdd'), false, 'احفظ التعديلات');
       });
       return;
     }
