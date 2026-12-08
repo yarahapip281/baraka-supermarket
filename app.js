@@ -2821,28 +2821,6 @@ function renderDamagedList() {
     if (uf) uf.addEventListener('submit', addUser);
     var ce = $('uCancelEdit');
     if (ce) ce.addEventListener('click', function () { authErr('uErr', ''); resetUserForm(); });
-    /* لو «تسجيل الخروج» متشال من صلاحياته: دوسة طويلة على اسم البركة بتخرج
-       عشان محدش يفضل متعلّق على تليفون مش بتاعه */
-    var brandEl = document.querySelector('.brand-name');
-    if (brandEl) {
-      var holdT = null;
-      var startHold = function () {
-        clearTimeout(holdT);
-        holdT = setTimeout(function () {
-          if (allowed('logout')) return;
-          if (!window.confirm('تسجيل الخروج من الحساب؟')) return;
-          AUTH.signOut().then(function () { location.reload(); });
-        }, 1500);
-      };
-      var stopHold = function () { clearTimeout(holdT); };
-      brandEl.style.userSelect = 'none';
-      brandEl.addEventListener('touchstart', startHold, { passive: true });
-      brandEl.addEventListener('touchend', stopHold);
-      brandEl.addEventListener('touchcancel', stopHold);
-      brandEl.addEventListener('mousedown', startHold);
-      brandEl.addEventListener('mouseup', stopHold);
-      brandEl.addEventListener('mouseleave', stopHold);
-    }
     var sh = $('btnShareTop');
     if (sh) sh.addEventListener('click', function () { closeMenu(); shareApp(); });
     var lt = $('btnLogoutTop');
