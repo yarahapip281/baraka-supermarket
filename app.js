@@ -558,9 +558,10 @@
   function renderOutSug() {
     var box = $('outSug');
     if (!box) return;
+    /* اقتراحات الموردين بس لما يكتب في الخانة — لو كتب سبب عادي مفيش اقتراحات */
     var q = norm($('outReason') ? $('outReason').value : '');
+    if (!q) { box.hidden = true; return; }
     var arr = reps.filter(function (r) {
-      if (!q) return true;
       return norm(r.name).indexOf(q) > -1 || norm(r.company || '').indexOf(q) > -1 || norm(r.phone || '').indexOf(q) > -1;
     }).slice(0, 8);
     box.textContent = '';
@@ -2632,7 +2633,7 @@ function renderDamagedList() {
         }
         renderOutSug();
       });
-      $('outReason').addEventListener('focus', renderOutSug);
+      $('outReason').addEventListener('blur', function () { setTimeout(function () { if ($('outSug')) $('outSug').hidden = true; }, 200); });
     }
     if ($('outRepClear')) $('outRepClear').addEventListener('click', function () {
       clearOutRep();
