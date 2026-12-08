@@ -491,6 +491,9 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 .pick-qty button{border:0;background:transparent;font-size:20px;font-weight:800;font-family:inherit;color:#17222b;padding:0 6px;cursor:pointer}
 .pick-qty span{min-width:24px;text-align:center;font-weight:800}
 .pick-note{font-size:13px;color:#1b6b3a;font-weight:700;margin:8px 0 0}
+.kg-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kg-btn{flex:1 1 auto;min-width:72px;padding:8px 6px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:800;font-family:inherit;font-size:13px;color:#17222b;cursor:pointer}
+.kg-btn.on{background:var(--green);color:#fff;border-color:var(--green)}
 .cart-units{font-size:12px;color:#1b6b3a;font-weight:700}
 
 /* ===== فلوس خارجة من المحل ===== */

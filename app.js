@@ -564,6 +564,7 @@
     var qtyBox = document.querySelector('#pickBox .pick-qty');
     if (qtyBox) qtyBox.hidden = wt;
     if ($('pickKg')) $('pickKg').value = '';
+    markQuickKg(0);
     if (wt) {
       $('pickName').textContent = p.name + ' — ' + money(p.price) + ' للكيلو';
       $('pickNote').textContent = 'اكتب الوزن بالكيلو';
@@ -618,9 +619,17 @@
     return (isFinite(v) && v > 0) ? Math.round(v * 1000) / 1000 : 0;
   }
 
+  function markQuickKg(kg) {
+    Array.prototype.forEach.call(document.querySelectorAll('#pickKgQuick .kg-btn'), function (b) {
+      var v = parseFloat(b.getAttribute('data-kg'));
+      b.classList.toggle('on', isFinite(v) && kg > 0 && Math.abs(v - kg) < 0.001);
+    });
+  }
+
   function updatePickKgNote() {
     if (!pickedProduct || !pickedProduct.weight) return;
     var kg = pickKgValue();
+    markQuickKg(kg);
     if (!kg) { $('pickNote').textContent = 'اكتب الوزن بالكيلو'; return; }
     $('pickNote').textContent = kg + ' كجم × ' + money(pickedProduct.price) + ' = ' +
       money(Math.round(kg * num(pickedProduct.price) * 100) / 100);
@@ -2550,6 +2559,15 @@ function renderDamagedList() {
     if ($('pickKg')) {
       $('pickKg').addEventListener('input', updatePickKgNote);
     }
+    Array.prototype.forEach.call(document.querySelectorAll('#pickKgQuick .kg-btn'), function (btn) {
+      btn.addEventListener('click', function () {
+        var kg = parseFloat(btn.getAttribute('data-kg')) || 0;
+        if (!kg || !$('pickKg')) return;
+        $('pickKg').value = kg;
+        markQuickKg(kg);
+        updatePickKgNote();
+      });
+    });
     /* البند: تلات اختيارات بنقطة */
     Array.prototype.forEach.call(document.querySelectorAll('#pCatSeg input'), function (r) {
       r.addEventListener('change', function () { setProductCat(r.value); });
