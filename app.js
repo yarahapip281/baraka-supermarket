@@ -2579,10 +2579,18 @@ function renderDamagedList() {
         if (m.phone || m.birth_date) {
           var info = document.createElement('div');
           info.className = 'user-info';
-          var bits = [];
-          if (m.phone) bits.push('تليفون: ' + m.phone);
-          if (m.birth_date) bits.push('ميلاد: ' + fmtDay(m.birth_date));
-          info.textContent = bits.join('  ·  ');
+          var mkBit = function (label, val) {
+            var sp = document.createElement('span');
+            sp.className = 'user-bit';
+            sp.appendChild(document.createTextNode(label + ' '));
+            var v = document.createElement('span');
+            v.dir = 'ltr';
+            v.textContent = val;
+            sp.appendChild(v);
+            return sp;
+          };
+          if (m.phone) info.appendChild(mkBit('تليفون:', m.phone));
+          if (m.birth_date) info.appendChild(mkBit('ميلاد:', fmtDay(m.birth_date)));
           li.appendChild(info);
         } else {
           var none = document.createElement('div');
