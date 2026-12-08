@@ -2506,7 +2506,7 @@ function renderDamagedList() {
   }
 
   /* الأربعة (وأي تليفون تاني) زي بعض: مفيش صلاحيات مختلفة */
-  var ALL_SCREENS = ['sale', 'products', 'stock', 'damaged', 'reports', 'users', 'share'];
+  var ALL_SCREENS = ['sale', 'products', 'stock', 'damaged', 'reports', 'users', 'share', 'logout'];
   var MY_ROLE = null;
   var MY_SCREENS = null;
   var editMemberId = null;
@@ -2534,9 +2534,11 @@ function renderDamagedList() {
     });
     var ut = $('btnUsersTop');
     if (ut) ut.hidden = !allowed('users');
-    /* مشاركة بقت صلاحية زي أي شاشة */
+    /* مشاركة وتسجيل الخروج بقوا صلاحيات زي أي شاشة */
     var shb = $('btnShareTop');
     if (shb) shb.hidden = !allowed('share');
+    var lgb = $('btnLogoutTop');
+    if (lgb) lgb.hidden = !allowed('logout');
     var nu = $('navUsers');
     if (nu) nu.hidden = !isOwner();
   }
@@ -2614,7 +2616,7 @@ function renderDamagedList() {
         }
         var perm = document.createElement('div');
         perm.className = 'user-perm';
-        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', users: 'المستخدمين', share: 'مشاركة' };
+        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', users: 'المستخدمين', share: 'مشاركة', logout: 'تسجيل الخروج' };
         var sc = (m.role === 'owner') ? ALL_SCREENS : (m.screens && m.screens.length ? m.screens : ALL_SCREENS);
         perm.textContent = 'يشوف: ' + sc.map(function (k) { return names[k] || k; }).join(' · ');
         li.appendChild(perm);
@@ -2819,6 +2821,28 @@ function renderDamagedList() {
     if (uf) uf.addEventListener('submit', addUser);
     var ce = $('uCancelEdit');
     if (ce) ce.addEventListener('click', function () { authErr('uErr', ''); resetUserForm(); });
+    /* لو «تسجيل الخروج» متشال من صلاحياته: دوسة طويلة على اسم البركة بتخرج
+       عشان محدش يفضل متعلّق على تليفون مش بتاعه */
+    var brandEl = document.querySelector('.brand-name');
+    if (brandEl) {
+      var holdT = null;
+      var startHold = function () {
+        clearTimeout(holdT);
+        holdT = setTimeout(function () {
+          if (allowed('logout')) return;
+          if (!window.confirm('تسجيل الخروج من الحساب؟')) return;
+          AUTH.signOut().then(function () { location.reload(); });
+        }, 1500);
+      };
+      var stopHold = function () { clearTimeout(holdT); };
+      brandEl.style.userSelect = 'none';
+      brandEl.addEventListener('touchstart', startHold, { passive: true });
+      brandEl.addEventListener('touchend', stopHold);
+      brandEl.addEventListener('touchcancel', stopHold);
+      brandEl.addEventListener('mousedown', startHold);
+      brandEl.addEventListener('mouseup', stopHold);
+      brandEl.addEventListener('mouseleave', stopHold);
+    }
     var sh = $('btnShareTop');
     if (sh) sh.addEventListener('click', function () { closeMenu(); shareApp(); });
     var lt = $('btnLogoutTop');
