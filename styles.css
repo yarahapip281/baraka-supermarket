@@ -504,7 +504,7 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 .print-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 12px;min-width:66px;font-size:12px;font-weight:800;background:#fff;border:1px solid var(--line);color:var(--green-dark);border-radius:12px}
 .print-btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .print-btn:active{background:#eef4ef}
-.rep-print{display:flex;justify-content:flex-start;padding:8px 12px;border-top:1px solid var(--line)}
+.rep-print{display:flex;justify-content:flex-start;gap:8px;padding:8px 12px;border-top:1px solid var(--line)}
 #printArea{display:none}
 @media print{
   @page{margin:10mm}

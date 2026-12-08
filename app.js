@@ -759,6 +759,21 @@
     if ($('receiptModal')) $('receiptModal').hidden = true;
   }
 
+  /* حذف أي فاتورة من المبيعات — بتأكيد، وبترجّع الكميات للمخزون */
+  function askDeleteSale(s) {
+    var q = 'تحذف الفاتورة؟\n' +
+      'وقت الفاتورة ' + timeLabel(s.ts) + ' — ' + money(s.total) + '\n' +
+      'هترجع الكميات للمخزون، وتتخصم من مبيعات اليوم.';
+    if (!window.confirm(q)) return;
+    DB.sales.remove(s.id).then(function () {
+      return moveStock(s.items, 1);
+    }).then(function () {
+      return refreshAndRender();
+    }).then(function () {
+      toast('اتحذفت الفاتورة');
+    }).catch(storageProblem);
+  }
+
   function undoLastSale() {
     var s = lastSale;
     if (!s) { closeReceipt(); return; }
@@ -2057,6 +2072,15 @@ function renderDamagedList() {
       pbtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"/><path d="M7 14h10v6H7z"/></svg>';
       pbtn.addEventListener('click', function () { printSale(s); });
       printFoot.appendChild(pbtn);
+      if (allowed('delinv')) {
+        var dbtn = document.createElement('button');
+        dbtn.type = 'button';
+        dbtn.className = 'mini-btn danger';
+        dbtn.setAttribute('aria-label', 'حذف الفاتورة');
+        dbtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>';
+        dbtn.addEventListener('click', function () { askDeleteSale(s); });
+        printFoot.appendChild(dbtn);
+      }
       li.appendChild(head);
       li.appendChild(ul);
       li.appendChild(printFoot);
@@ -2506,7 +2530,7 @@ function renderDamagedList() {
   }
 
   /* الأربعة (وأي تليفون تاني) زي بعض: مفيش صلاحيات مختلفة */
-  var ALL_SCREENS = ['sale', 'products', 'stock', 'damaged', 'reports', 'users', 'share', 'logout'];
+  var ALL_SCREENS = ['sale', 'products', 'stock', 'damaged', 'reports', 'users', 'share', 'logout', 'delinv'];
   var MY_ROLE = null;
   var MY_SCREENS = null;
   var editMemberId = null;
@@ -2539,6 +2563,9 @@ function renderDamagedList() {
     if (shb) shb.hidden = !allowed('share');
     var lgb = $('btnLogoutTop');
     if (lgb) lgb.hidden = !allowed('logout');
+    /* «تراجع عن البيع» في شاشة الفاتورة حذف فاتورة برضه */
+    var ru = $('receiptUndo');
+    if (ru) ru.hidden = !allowed('delinv');
     var nu = $('navUsers');
     if (nu) nu.hidden = !isOwner();
   }
@@ -2616,7 +2643,7 @@ function renderDamagedList() {
         }
         var perm = document.createElement('div');
         perm.className = 'user-perm';
-        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', users: 'المستخدمين', share: 'مشاركة', logout: 'تسجيل الخروج' };
+        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', users: 'المستخدمين', share: 'مشاركة', logout: 'تسجيل الخروج', delinv: 'حذف الفواتير' };
         var sc = (m.role === 'owner') ? ALL_SCREENS : (m.screens && m.screens.length ? m.screens : ALL_SCREENS);
         perm.textContent = 'يشوف: ' + sc.map(function (k) { return names[k] || k; }).join(' · ');
         li.appendChild(perm);
