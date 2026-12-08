@@ -16,6 +16,8 @@
   var editingId = null;
   /* البند: بقالة / عطارة / منظفات — الافتراضي بقالة */
   var CATS = ['بقالة', 'عطارة', 'منظفات', 'ألبان'];
+  /* عطارة وألبان بيتوزنوا بالكيلو، مش بالكراتين */
+  function isWeightCat(c) { return c === 'عطارة' || c === 'ألبان'; }
   var CAT_DEFAULT = 'بقالة';
   var curCat = CAT_DEFAULT;
   var photoData = null;
@@ -375,8 +377,9 @@
   function addToCart(product, unit, qty) {
     if (!product) return;
     var u = unit || 'unit';
-    var mult = unitMultiplier(product, u);
-    if (u !== 'unit' && !mult) {
+    var isKg = u === 'kg';
+    var mult = isKg ? 1 : unitMultiplier(product, u);
+    if (!isKg && u !== 'unit' && !mult) {
       toast('الصنف ده مش متحدد فيه العلبة أو الكرتونة');
       return;
     }
@@ -386,18 +389,19 @@
     for (var i = 0; i < cart.length; i++) {
       if (cart[i].key === key) { line = cart[i]; break; }
     }
-    if (line) line.qty = Number(line.qty) + count;
-    else cart.push({
+    if (line) {
+      line.qty = Math.round((Number(line.qty) + count) * 1000) / 1000;
+    } else cart.push({
       key: key,
       productId: product.id,
       name: product.name,
-      price: unitSellPrice(product, u),
-      wholesale: unitWholePrice(product, u),
-      lvlPrice: levelSellPrice(product, u),
-      lvlWhole: levelWholePrice(product, u),
+      price: isKg ? num(product.price) : unitSellPrice(product, u),
+      wholesale: isKg ? null : unitWholePrice(product, u),
+      lvlPrice: isKg ? null : levelSellPrice(product, u),
+      lvlWhole: isKg ? null : levelWholePrice(product, u),
       unit: u,
-      unitLabel: unitLabelOf(u),
-      mult: mult,
+      unitLabel: isKg ? 'كجم' : unitLabelOf(u),
+      mult: isKg ? 1 : mult,
       qty: count
     });
     renderCart();
@@ -419,12 +423,18 @@
       var sub = document.createElement('div');
       sub.className = 'cart-sub';
       var lvlShown = line.lvlPrice != null ? Number(line.lvlPrice) : num(line.price) * (Number(line.mult) || 1);
-      sub.textContent = (line.unit && line.unit !== 'unit')
-        ? money(lvlShown) + ' لل' + line.unitLabel + ' · ' + money(line.price) + ' للوحدة (' + line.mult + ' وحدة)'
-        : money(line.price) + ' للوحدة';
+      if (line.unit === 'kg') {
+        sub.textContent = money(line.price) + ' للكيلو';
+      } else {
+        sub.textContent = (line.unit && line.unit !== 'unit')
+          ? money(lvlShown) + ' لل' + line.unitLabel + ' · ' + money(line.price) + ' للوحدة (' + line.mult + ' وحدة)'
+          : money(line.price) + ' للوحدة';
+      }
       var uq = document.createElement('div');
       uq.className = 'cart-units';
-      uq.textContent = line.qty + ' ' + (line.unitLabel || 'وحدة') + ' = ' + lineUnits(line) + ' وحدة';
+      uq.textContent = line.unit === 'kg'
+        ? (line.qty + ' كجم · ' + money(Math.round(num(line.price) * line.qty * 100) / 100))
+        : (line.qty + ' ' + (line.unitLabel || 'وحدة') + ' = ' + lineUnits(line) + ' وحدة');
       info.appendChild(nm);
       info.appendChild(sub);
       info.appendChild(uq);
@@ -546,8 +556,22 @@
   function openPick(p) {
     if (!p) return;
     pickedProduct = p;
-    pickedUnit = 'unit';
+    pickedUnit = p.weight ? 'kg' : 'unit';
     pickedQty = 1;
+    var wt = !!p.weight;
+    if ($('pickKgWrap')) $('pickKgWrap').hidden = !wt;
+    if ($('pickUnits')) $('pickUnits').hidden = wt;
+    var qtyBox = document.querySelector('#pickBox .pick-qty');
+    if (qtyBox) qtyBox.hidden = wt;
+    if ($('pickKg')) $('pickKg').value = '';
+    if (wt) {
+      $('pickName').textContent = p.name + ' — ' + money(p.price) + ' للكيلو';
+      $('pickNote').textContent = 'اكتب الوزن بالكيلو';
+      $('pickBox').hidden = false;
+      $('suggestions').hidden = true;
+      setTimeout(function () { if ($('pickKg')) $('pickKg').focus(); }, 60);
+      return;
+    }
     var priceTxt = money(p.price) + ' للوحدة';
     $('pickName').textContent = p.name + ' — ' + priceTxt;
     var hasBox = unitMultiplier(p, 'box') > 0;
@@ -569,6 +593,7 @@
 
   function renderPick() {
     if (!pickedProduct) return;
+    if (pickedProduct.weight) { updatePickKgNote(); return; }
     $('pickQty').textContent = String(pickedQty);
     var mult = unitMultiplier(pickedProduct, pickedUnit);
     var units = pickedQty * (mult || 1);
@@ -587,9 +612,31 @@
     if ($('pickBox')) $('pickBox').hidden = true;
   }
 
+  function pickKgValue() {
+    var raw = ($('pickKg') && $('pickKg').value || '').trim();
+    var v = parseFloat(raw);
+    return (isFinite(v) && v > 0) ? Math.round(v * 1000) / 1000 : 0;
+  }
+
+  function updatePickKgNote() {
+    if (!pickedProduct || !pickedProduct.weight) return;
+    var kg = pickKgValue();
+    if (!kg) { $('pickNote').textContent = 'اكتب الوزن بالكيلو'; return; }
+    $('pickNote').textContent = kg + ' كجم × ' + money(pickedProduct.price) + ' = ' +
+      money(Math.round(kg * num(pickedProduct.price) * 100) / 100);
+  }
+
   function addPicked() {
     if (!pickedProduct) return;
     var p = pickedProduct, u = pickedUnit, q = pickedQty;
+    if (p.weight) {
+      var kg = pickKgValue();
+      if (!kg) { toast('اكتب الوزن بالكيلو الأول'); if ($('pickKg')) $('pickKg').focus(); return; }
+      closePick();
+      addToCart(p, 'kg', kg);
+      clearSaleSearch();
+      return;
+    }
     closePick();
     addToCart(p, u, q);
     clearSaleSearch();
@@ -599,6 +646,7 @@
      ولو وحدة بس يتحط في الفاتورة على طول */
   function chooseProduct(p) {
     if (!p) return;
+    if (p.weight) { openPick(p); return; }
     var hasPack = unitMultiplier(p, 'box') > 0 || unitMultiplier(p, 'carton') > 0;
     if (hasPack) { openPick(p); return; }
     addToCart(p, 'unit', 1);
@@ -631,7 +679,7 @@
 
       var price = document.createElement('div');
       price.className = 'sug-price';
-      price.textContent = money(p.price);
+      price.textContent = p.weight ? (money(p.price) + ' /كيلو') : money(p.price);
 
       btn.appendChild(main); btn.appendChild(price);
       btn.addEventListener('click', function () {
@@ -931,6 +979,9 @@
       r.checked = on;
       if (r.parentNode && r.parentNode.classList) r.parentNode.classList.toggle('on', on);
     });
+    var wt = isWeightCat(curCat);
+    if ($('pPackFields')) $('pPackFields').hidden = wt;
+    if ($('pWeightFields')) $('pWeightFields').hidden = !wt;
   }
 
   function resetProductForm() {
@@ -938,6 +989,8 @@
     photoData = null;
     $('pName').value = '';
     setProductCat(CAT_DEFAULT);
+    if ($('pKgPrice')) $('pKgPrice').value = '';
+    if ($('pKgStock')) $('pKgStock').value = '';
     $('pPrice').value = '';
     $('pWholesale').value = '';
     $('pPriceBox').value = '';
@@ -968,7 +1021,9 @@
     photoData = p.photo || null;
     $('pName').value = p.name || '';
     setProductCat(p.cat || CAT_DEFAULT);
-    $('pPrice').value = p.price != null ? String(p.price) : '';
+    if ($('pKgPrice')) $('pKgPrice').value = p.price != null ? String(p.price) : '';
+    if ($('pKgStock')) $('pKgStock').value = p.stock != null ? String(p.stock) : '';
+    $('pPrice').value = p.price != null && !p.weight ? String(p.price) : '';
     $('pWholesale').value = p.wholesale != null ? String(p.wholesale) : '';
     var counts0 = packCounts(p.perCarton, p.perBox);
     $('pPriceBox').value = p.priceBox != null ? String(p.priceBox)
@@ -1046,9 +1101,14 @@
       meta.appendChild(cat);
       var price = document.createElement('span');
       price.className = 'p-price';
-      price.textContent = 'بيع: ' + money(p.price);
+      price.textContent = (p.weight ? 'الكيلو: ' : 'بيع: ') + money(p.price);
       meta.appendChild(price);
-      if (p.wholesale != null) {
+      if (p.weight) {
+        var wspan = document.createElement('span');
+        wspan.textContent = p.stock != null ? ('الوزن: ' + Number(p.stock) + ' كجم') : 'الوزن: مش متسجل';
+        meta.appendChild(wspan);
+      }
+      if (!p.weight && p.wholesale != null) {
         var whole = document.createElement('span');
         whole.className = 'p-whole';
         whole.textContent = 'جملة: ' + money(p.wholesale);
@@ -1057,7 +1117,7 @@
       var pbU = Number(p.perBox) || 0;
       var pcU = Number(p.perCarton) || 0;
       var hasWhole = p.wholesale != null || p.wholesaleBox != null || p.wholesaleCarton != null;
-      if (p.price != null && pbU > 0) {
+      if (!p.weight && p.price != null && pbU > 0) {
         var deriv = document.createElement('span');
         deriv.className = 'p-deriv';
         var dparts = [];
@@ -1172,6 +1232,61 @@
     return isFinite(n) && n >= 0 ? n : null;
   }
 
+  /* صنف بالوزن (عطارة / ألبان): سعر الكيلو والوزن الموجود */
+  function saveWeightProduct(name, code) {
+    var err = $('pError');
+    var kgPriceRaw = ($('pKgPrice').value || '').trim();
+    var kgStockRaw = ($('pKgStock').value || '').trim();
+    if (kgPriceRaw === '' || !isFinite(parseFloat(kgPriceRaw)) || parseFloat(kgPriceRaw) < 0) {
+      err.textContent = 'اكتب سعر الكيلو صح';
+      err.hidden = false;
+      $('pKgPrice').focus();
+      return;
+    }
+    if (kgStockRaw !== '' && (!isFinite(parseFloat(kgStockRaw)) || parseFloat(kgStockRaw) < 0)) {
+      err.textContent = 'اكتب الوزن بالكيلو صح';
+      err.hidden = false;
+      $('pKgStock').focus();
+      return;
+    }
+    if (code) {
+      var clash = findProductByCode(code);
+      if (clash && clash.id !== editingId) {
+        err.textContent = 'الكود ده متسجل قبل كده لصنف: ' + clash.name;
+        err.hidden = false;
+        return;
+      }
+    }
+    err.hidden = true;
+    var wasEditing = !!editingId;
+    var record = {
+      name: name,
+      cat: curCat,
+      weight: true,
+      price: Math.round(parseFloat(kgPriceRaw) * 100) / 100,
+      stock: kgStockRaw === '' ? null : Math.round(parseFloat(kgStockRaw) * 1000) / 1000,
+      perCarton: null,
+      perBox: null,
+      priceBox: null,
+      priceCarton: null,
+      wholesale: null,
+      wholesaleBox: null,
+      wholesaleCarton: null,
+      code: code,
+      prodDate: $('pProdDate').value || '',
+      expDate: $('pExpDate').value || '',
+      photo: photoData || null
+    };
+    if (editingId) record.id = editingId;
+    DB.products.save(record).then(function () {
+      resetProductForm();
+      return refreshAndRender();
+    }).then(function () {
+      toast(wasEditing ? 'اتحفظ التعديل' : 'اتحفظ الصنف');
+      $('pName').focus();
+    }).catch(storageProblem);
+  }
+
   function saveProduct(ev) {
     ev.preventDefault();
     var name = $('pName').value.trim();
@@ -1180,6 +1295,7 @@
     var err = $('pError');
 
     if (!name) { err.textContent = 'اكتب اسم الصنف'; err.hidden = false; $('pName').focus(); return; }
+    if (isWeightCat(curCat)) { saveWeightProduct(name, code); return; }
     if (priceRaw === '' || !isFinite(parseFloat(priceRaw)) || parseFloat(priceRaw) < 0) {
       err.textContent = 'اكتب سعر صح'; err.hidden = false; $('pPrice').focus(); return;
     }
@@ -1467,7 +1583,9 @@
       var bd = packBreakdown(p);
       var derived = document.createElement('div');
       derived.className = 'stock-derived';
-      if (!bd) {
+      if (p.weight) {
+        derived.textContent = p.stock != null ? ('المتبقي: ' + Number(p.stock) + ' كجم') : 'المتبقي: مش متسجل';
+      } else if (!bd) {
         derived.textContent = 'المتبقي: مش متسجل';
       } else if (bd.split && bd.units >= 0) {
         derived.textContent = 'المتبقي: ' + breakdownText(bd) + ' (' + bd.units + ' وحدة)';
@@ -1478,7 +1596,7 @@
 
       var fields = document.createElement('div');
       fields.className = 'stock-fields';
-      [['stock', 'العدد بالوحدات']].forEach(function (pair) {
+      [['stock', p.weight ? 'العدد بالكيلو' : 'العدد بالوحدات']].forEach(function (pair) {
         var key = pair[0];
         var wrap = document.createElement('label');
         wrap.className = 'stock-field';
@@ -2429,6 +2547,9 @@ function renderDamagedList() {
     Array.prototype.forEach.call(document.querySelectorAll('#kindSeg .seg-btn'), function (b) {
       b.addEventListener('click', function () { setDamageKind(b.getAttribute('data-kind')); });
     });
+    if ($('pickKg')) {
+      $('pickKg').addEventListener('input', updatePickKgNote);
+    }
     /* البند: تلات اختيارات بنقطة */
     Array.prototype.forEach.call(document.querySelectorAll('#pCatSeg input'), function (r) {
       r.addEventListener('change', function () { setProductCat(r.value); });
