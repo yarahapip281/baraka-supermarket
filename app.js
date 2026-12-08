@@ -2813,6 +2813,15 @@ function renderDamagedList() {
       closeMenu();
       AUTH.signOut().then(function () { location.reload(); });
     });
+    [['pfM', 'pfD', 2], ['pfD', 'pfY', 2], ['pfY', null, 4]].forEach(function (t) {
+      var el = $(t[0]);
+      if (!el) return;
+      el.addEventListener('input', function () {
+        var v = onlyDigits(el.value);
+        if (v !== el.value) el.value = v;
+        if (t[1] && el.value.length >= t[2]) { var nx = $(t[1]); if (nx) nx.focus(); }
+      });
+    });
     var pff = $('profileForm');
     if (pff) pff.addEventListener('submit', saveProfileForm);
     var pfPick = function () { if ($('pfFile')) $('pfFile').click(); };
@@ -2858,7 +2867,11 @@ function renderDamagedList() {
     if (!sc) { startApp(); return; }
     if ($('pfName')) $('pfName').value = (row && row.name) || '';
     if ($('pfPhone')) $('pfPhone').value = (row && row.phone) || '';
-    if ($('pfBirth')) $('pfBirth').value = (row && row.birth_date) || '';
+    var bd = String((row && row.birth_date) || '');
+    var parts = bd.split('-');
+    if ($('pfY')) $('pfY').value = parts.length === 3 ? parts[0] : '';
+    if ($('pfM')) $('pfM').value = parts.length === 3 ? String(Number(parts[1])) : '';
+    if ($('pfD')) $('pfD').value = parts.length === 3 ? String(Number(parts[2])) : '';
     PF_PHOTO = (row && row.photo) || '';
     paintPhoto();
     authErr('pfErr', '');
@@ -2906,15 +2919,51 @@ function renderDamagedList() {
     });
   }
 
+  /* الأرقام العربية بتتحول لأرقام إنجليزي، وأي حاجة مش رقم بتتشال */
+  function onlyDigits(v) {
+    var m = { '\u0660': '0', '\u0661': '1', '\u0662': '2', '\u0663': '3', '\u0664': '4', '\u0665': '5', '\u0666': '6', '\u0667': '7', '\u0668': '8', '\u0669': '9',
+              '\u06F0': '0', '\u06F1': '1', '\u06F2': '2', '\u06F3': '3', '\u06F4': '4', '\u06F5': '5', '\u06F6': '6', '\u06F7': '7', '\u06F8': '8', '\u06F9': '9' };
+    var out = '';
+    String(v || '').split('').forEach(function (ch) {
+      if (m[ch] !== undefined) out += m[ch];
+      else if (ch >= '0' && ch <= '9') out += ch;
+    });
+    return out;
+  }
+
+  /* بيرجّع {empty} أو {err} أو {value: 'YYYY-MM-DD'} */
+  function readBirth() {
+    var d = onlyDigits($('pfD') && $('pfD').value);
+    var m = onlyDigits($('pfM') && $('pfM').value);
+    var y = onlyDigits($('pfY') && $('pfY').value);
+    if (!d && !m && !y) return { empty: true };
+    if (y.length !== 4) return { err: 'السنة 4 أرقام — مثال 1996' };
+    if (!m.length) return { err: 'اكتب الشهر' };
+    if (!d.length) return { err: 'اكتب اليوم' };
+    var yi = Number(y), mi = Number(m), di = Number(d);
+    var nowY = new Date().getFullYear();
+    if (mi < 1 || mi > 12) return { err: 'الشهر من 1 لـ 12' };
+    if (di < 1 || di > 31) return { err: 'اليوم من 1 لـ 31' };
+    if (yi < 1900 || yi > nowY) return { err: 'السنة تكون بين 1900 و ' + nowY };
+    var dt = new Date(yi, mi - 1, di);
+    if (dt.getFullYear() !== yi || dt.getMonth() !== mi - 1 || dt.getDate() !== di) {
+      return { err: 'التاريخ ده مش موجود — اتأكد من اليوم والشهر' };
+    }
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return { value: yi + '-' + pad(mi) + '-' + pad(di) };
+  }
+
   function saveProfileForm(e) {
     if (e) e.preventDefault();
     var name = (($('pfName') && $('pfName').value) || '').trim();
     var phone = (($('pfPhone') && $('pfPhone').value) || '').trim();
-    var birth = (($('pfBirth') && $('pfBirth').value) || '').trim();
+    var bd = readBirth();
     authErr('pfErr', '');
     if (!name) { authErr('pfErr', 'اكتب اسمك'); return; }
     if (!/^[0-9+][0-9\s-]{7,14}$/.test(phone)) { authErr('pfErr', 'اكتب رقم تليفون صح'); return; }
-    if (!birth) { authErr('pfErr', 'اختار تاريخ الميلاد'); return; }
+    if (bd.empty) { authErr('pfErr', 'اكتب تاريخ الميلاد — شهر ويوم وسنة'); return; }
+    if (bd.err) { authErr('pfErr', bd.err); return; }
+    var birth = bd.value;
     busy($('pfSave'), true, 'بيحفظ...');
     AUTH.saveProfile({ name: name, phone: phone, birth: birth, photo: PF_PHOTO }).then(function () {
       busy($('pfSave'), false, 'حفظ');
