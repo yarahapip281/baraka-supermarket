@@ -925,8 +925,10 @@
 
   function setProductCat(c) {
     curCat = (c === 'عطارة' || c === 'منظفات') ? c : CAT_DEFAULT;
-    Array.prototype.forEach.call(document.querySelectorAll('#pCatSeg .seg-btn'), function (b) {
-      b.classList.toggle('active', b.getAttribute('data-cat') === curCat);
+    Array.prototype.forEach.call(document.querySelectorAll('#pCatSeg input'), function (r) {
+      var on = r.value === curCat;
+      r.checked = on;
+      if (r.parentNode && r.parentNode.classList) r.parentNode.classList.toggle('on', on);
     });
   }
 
@@ -2426,9 +2428,9 @@ function renderDamagedList() {
     Array.prototype.forEach.call(document.querySelectorAll('#kindSeg .seg-btn'), function (b) {
       b.addEventListener('click', function () { setDamageKind(b.getAttribute('data-kind')); });
     });
-    /* البند */
-    Array.prototype.forEach.call(document.querySelectorAll('#pCatSeg .seg-btn'), function (b) {
-      b.addEventListener('click', function () { setProductCat(b.getAttribute('data-cat')); });
+    /* البند: تلات اختيارات بنقطة */
+    Array.prototype.forEach.call(document.querySelectorAll('#pCatSeg input'), function (r) {
+      r.addEventListener('change', function () { setProductCat(r.value); });
     });
     $('dSearch').addEventListener('input', function () {
       pickedDamage = null;

@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=20261208j">
+<link rel="stylesheet" href="styles.css?v=20261208k">
 </head>
 <body>
 
@@ -136,10 +136,10 @@
 
       <div class="field">
         <span>البند</span>
-        <div class="seg" id="pCatSeg">
-          <button type="button" class="seg-btn active" data-cat="بقالة">بقالة</button>
-          <button type="button" class="seg-btn" data-cat="عطارة">عطارة</button>
-          <button type="button" class="seg-btn" data-cat="منظفات">منظفات</button>
+        <div class="cat-row" id="pCatSeg">
+          <label class="cat-opt on"><input type="radio" name="pCat" value="بقالة" checked> بقالة</label>
+          <label class="cat-opt"><input type="radio" name="pCat" value="عطارة"> عطارة</label>
+          <label class="cat-opt"><input type="radio" name="pCat" value="منظفات"> منظفات</label>
         </div>
       </div>
 
@@ -599,6 +599,6 @@
 <script src="supabase-config.js"></script>
 <script src="auth.js?v=20261208d"></script>
 <script src="sync.js?v=20261207z"></script>
-<script src="app.js?v=20261208m"></script>
+<script src="app.js?v=20261208n"></script>
 </body>
 </html>
