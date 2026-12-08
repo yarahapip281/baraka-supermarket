@@ -2823,7 +2823,7 @@ function renderDamagedList() {
       closeMenu();
       AUTH.signOut().then(function () { location.reload(); });
     });
-    [['pfM', 'pfD', 2], ['pfD', 'pfY', 2], ['pfY', null, 4]].forEach(function (t) {
+    [['pfD', 'pfM', 2], ['pfM', 'pfY', 2], ['pfY', null, 4]].forEach(function (t) {
       var el = $(t[0]);
       if (!el) return;
       el.addEventListener('input', function () {
