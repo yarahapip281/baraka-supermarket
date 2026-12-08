@@ -2425,9 +2425,10 @@ function renderDamagedList() {
     /* تالف */
     Array.prototype.forEach.call(document.querySelectorAll('#kindSeg .seg-btn'), function (b) {
       b.addEventListener('click', function () { setDamageKind(b.getAttribute('data-kind')); });
+    });
+    /* البند */
     Array.prototype.forEach.call(document.querySelectorAll('#pCatSeg .seg-btn'), function (b) {
       b.addEventListener('click', function () { setProductCat(b.getAttribute('data-cat')); });
-    });
     });
     $('dSearch').addEventListener('input', function () {
       pickedDamage = null;
