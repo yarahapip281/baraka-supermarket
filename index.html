@@ -430,7 +430,7 @@
         <label class="perm"><input type="checkbox" value="share"> مشاركة</label>
         <label class="perm"><input type="checkbox" value="logout"> تسجيل الخروج</label>
         <label class="perm"><input type="checkbox" value="delinv"> حذف الفواتير</label>
-        <label class="perm"><input type="checkbox" value="reps"> المندوبين</label>
+        <label class="perm"><input type="checkbox" value="reps"> الموردين</label>
       </div>
       <p class="pin-err" id="uErr" hidden></p>
       <button class="btn primary" id="uAdd" type="submit">ضيف الحساب</button>
@@ -444,10 +444,10 @@
   </section>
 
   <section id="view-reps" class="view" hidden>
-    <h2 class="view-title" id="repFormTitle">إضافة مندوب / تاجر جديد</h2>
+    <h2 class="view-title" id="repFormTitle">إضافة مورد / تاجر جديد</h2>
     <form id="repForm" class="card form" novalidate>
       <label class="field">
-        <span>اسم المندوب</span>
+        <span>اسم المورد</span>
         <input id="rName" type="text" autocomplete="off" placeholder="مثال: عم رجب">
       </label>
       <label class="field">
@@ -463,15 +463,15 @@
         <input id="rProducts" type="text" autocomplete="off" placeholder="مثال: شيبسي، جبنة، عصير">
       </label>
       <div class="form-actions">
-        <button type="submit" class="btn primary" id="rSave">حفظ المندوب</button>
+        <button type="submit" class="btn primary" id="rSave">حفظ المورد</button>
         <button type="button" class="btn ghost" id="rCancel" hidden>إلغاء التعديل</button>
       </div>
       <p class="form-error" id="rError" hidden></p>
     </form>
 
-    <h2 class="view-title">المندوبين (<span id="rCount">0</span>)</h2>
+    <h2 class="view-title">الموردين (<span id="rCount">0</span>)</h2>
     <ul id="repList" class="rep-list"></ul>
-    <div id="repListEmpty" class="empty" hidden>لسه مفيش مندوبين. اكتب اسم المندوب فوق واحفظ.</div>
+    <div id="repListEmpty" class="empty" hidden>لسه مفيش موردين. اكتب اسم المورد فوق واحفظ.</div>
   </section>
 
 </main>
@@ -499,7 +499,7 @@
   </button>
   <button class="tab" type="button" data-view="reps">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-1.6a3.4 3.4 0 0 1 3.4-3.4h3.2a3.4 3.4 0 0 1 3.4 3.4V20"/><circle cx="8.3" cy="8" r="3"/><path d="M15 7h6M18 4v6"/></svg>
-    <span>المندوبين</span>
+    <span>الموردين</span>
   </button>
 </nav>
 
@@ -644,7 +644,7 @@
 
 <div id="repPayModal" class="modal" hidden>
   <div class="modal-card">
-    <h3 class="modal-title" id="repPayTitle">دفعت للمندوب</h3>
+    <h3 class="modal-title" id="repPayTitle">دفعت للمورد</h3>
     <p class="modal-sub" id="repPayWho"></p>
     <label class="field">
       <span>المبلغ (ج.م)</span>
@@ -702,6 +702,6 @@
 <script src="supabase-config.js"></script>
 <script src="auth.js?v=20261208d"></script>
 <script src="sync.js?v=20261208a"></script>
-<script src="app.js?v=20261208w"></script>
+<script src="app.js?v=20261208x"></script>
 </body>
 </html>

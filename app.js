@@ -2793,7 +2793,7 @@ function renderDamagedList() {
     if (nu) nu.hidden = !isOwner();
   }
 
-  /* ===== المندوبين / التجار ===== */
+  /* ===== الموردين / التجار ===== */
   var editRepId = null;
   var repPayTarget = null;
   var repPayPhoto = null;
@@ -2848,8 +2848,8 @@ function renderDamagedList() {
   function resetRepForm() {
     editRepId = null;
     ['rName', 'rPhone', 'rCompany', 'rProducts'].forEach(function (id) { if ($(id)) $(id).value = ''; });
-    if ($('repFormTitle')) $('repFormTitle').textContent = 'إضافة مندوب / تاجر جديد';
-    if ($('rSave')) $('rSave').textContent = 'حفظ المندوب';
+    if ($('repFormTitle')) $('repFormTitle').textContent = 'إضافة مورد / تاجر جديد';
+    if ($('rSave')) $('rSave').textContent = 'حفظ المورد';
     if ($('rCancel')) $('rCancel').hidden = true;
     repErr('');
   }
@@ -2870,7 +2870,7 @@ function renderDamagedList() {
   function saveRep(e) {
     if (e) e.preventDefault();
     var name = ($('rName').value || '').trim();
-    if (!name) { repErr('اكتب اسم المندوب الأول'); $('rName').focus(); return; }
+    if (!name) { repErr('اكتب اسم المورد الأول'); $('rName').focus(); return; }
     var rec = {
       name: name,
       phone: ($('rPhone').value || '').trim(),
@@ -2885,7 +2885,7 @@ function renderDamagedList() {
     }
     DB.reps.save(rec).then(function () {
       resetRepForm();
-      return refreshAndRender().then(function () { toast(old ? 'اتحفظ التعديل' : 'اتضاف المندوب'); });
+      return refreshAndRender().then(function () { toast(old ? 'اتحفظ التعديل' : 'اتضاف المورد'); });
     }).catch(storageProblem);
   }
 
@@ -2894,7 +2894,7 @@ function renderDamagedList() {
     DB.reps.remove(r.id).then(function () {
       if (editRepId === r.id) resetRepForm();
       if (repOpenId === r.id) repOpenId = null;
-      return refreshAndRender().then(function () { toast('اتحذف المندوب'); });
+      return refreshAndRender().then(function () { toast('اتحذف المورد'); });
     }).catch(storageProblem);
   }
 
@@ -2915,7 +2915,7 @@ function renderDamagedList() {
   function openRepPay(r, type) {
     repPayTarget = { id: r.id, type: type };
     repPayPhoto = null;
-    $('repPayTitle').textContent = type === 'pay' ? 'دفعت للمندوب' : 'خدت منه بضاعة';
+    $('repPayTitle').textContent = type === 'pay' ? 'دفعت للمورد' : 'خدت منه بضاعة';
     $('repPayWho').textContent = (r.name || '') + (r.company ? ' — ' + r.company : '');
     $('repPayAmount').value = '';
     $('repPayNote').value = '';
@@ -3011,7 +3011,7 @@ function renderDamagedList() {
       head.className = 'rep-head';
       var nm = document.createElement('div');
       nm.className = 'rep-name';
-      nm.textContent = r.name || 'مندوب';
+      nm.textContent = r.name || 'مورد';
       head.appendChild(nm);
       if (r.company) {
         var co = document.createElement('span');
@@ -3078,7 +3078,7 @@ function renderDamagedList() {
         var delRep = document.createElement('button');
         delRep.type = 'button';
         delRep.className = 'btn tiny ghost rep-del';
-        delRep.textContent = 'حذف المندوب';
+        delRep.textContent = 'حذف المورد';
         delRep.addEventListener('click', function () { askDeleteRep(r); });
         li.appendChild(delRep);
       }
@@ -3160,7 +3160,7 @@ function renderDamagedList() {
         }
         var perm = document.createElement('div');
         perm.className = 'user-perm';
-        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', reps: 'المندوبين', users: 'المستخدمين', share: 'مشاركة', logout: 'تسجيل الخروج', delinv: 'حذف الفواتير' };
+        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', reps: 'الموردين', users: 'المستخدمين', share: 'مشاركة', logout: 'تسجيل الخروج', delinv: 'حذف الفواتير' };
         var sc = (m.role === 'owner') ? ALL_SCREENS : (m.screens && m.screens.length ? m.screens : ALL_SCREENS);
         perm.textContent = 'يشوف: ' + sc.map(function (k) { return names[k] || k; }).join(' · ');
         li.appendChild(perm);
