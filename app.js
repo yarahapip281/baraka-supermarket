@@ -15,6 +15,7 @@
   var cart = [];
   var editingId = null;
   /* البند: بقالة / عطارة / منظفات — الافتراضي بقالة */
+  var CATS = ['بقالة', 'عطارة', 'منظفات', 'ألبان'];
   var CAT_DEFAULT = 'بقالة';
   var curCat = CAT_DEFAULT;
   var photoData = null;
@@ -924,7 +925,7 @@
   }
 
   function setProductCat(c) {
-    curCat = (c === 'عطارة' || c === 'منظفات') ? c : CAT_DEFAULT;
+    curCat = CATS.indexOf(c) > -1 ? c : CAT_DEFAULT;
     Array.prototype.forEach.call(document.querySelectorAll('#pCatSeg input'), function (r) {
       var on = r.value === curCat;
       r.checked = on;
