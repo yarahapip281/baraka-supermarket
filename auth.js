@@ -325,7 +325,8 @@
     w.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl';
     var c = document.createElement('div');
     c.style.cssText = 'background:#fff;border-radius:16px;padding:22px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)';
-    var e = document.createElement('div'); e.textContent = '\uD83D\uDEAA'; e.style.cssText = 'font-size:40px;line-height:1';
+    var e = document.createElement('div'); e.textContent = '!';
+    e.style.cssText = 'width:58px;height:58px;border-radius:50%;background:#fdecec;color:#b3261e;font-size:34px;font-weight:800;line-height:58px;margin:0 auto';
     var t = document.createElement('div'); t.textContent = msg; t.style.cssText = 'font-weight:700;font-size:17px;margin:12px 0 4px;color:#111';
     var b = document.createElement('button'); b.textContent = '\u062A\u0645\u0627\u0645';
     b.style.cssText = 'margin-top:16px;padding:11px 22px;border-radius:12px;border:0;background:#16a34a;color:#fff;font-size:16px;font-weight:700';
