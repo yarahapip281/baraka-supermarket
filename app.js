@@ -2506,7 +2506,7 @@ function renderDamagedList() {
   }
 
   /* الأربعة (وأي تليفون تاني) زي بعض: مفيش صلاحيات مختلفة */
-  var ALL_SCREENS = ['sale', 'products', 'stock', 'damaged', 'reports', 'users'];
+  var ALL_SCREENS = ['sale', 'products', 'stock', 'damaged', 'reports', 'users', 'share'];
   var MY_ROLE = null;
   var MY_SCREENS = null;
   var editMemberId = null;
@@ -2534,6 +2534,9 @@ function renderDamagedList() {
     });
     var ut = $('btnUsersTop');
     if (ut) ut.hidden = !allowed('users');
+    /* مشاركة بقت صلاحية زي أي شاشة */
+    var shb = $('btnShareTop');
+    if (shb) shb.hidden = !allowed('share');
     var nu = $('navUsers');
     if (nu) nu.hidden = !isOwner();
   }
@@ -2611,7 +2614,7 @@ function renderDamagedList() {
         }
         var perm = document.createElement('div');
         perm.className = 'user-perm';
-        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', users: 'المستخدمين' };
+        var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', users: 'المستخدمين', share: 'مشاركة' };
         var sc = (m.role === 'owner') ? ALL_SCREENS : (m.screens && m.screens.length ? m.screens : ALL_SCREENS);
         perm.textContent = 'يشوف: ' + sc.map(function (k) { return names[k] || k; }).join(' · ');
         li.appendChild(perm);
