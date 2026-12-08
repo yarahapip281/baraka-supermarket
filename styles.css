@@ -503,10 +503,14 @@ main{flex:1;display:flex;flex-direction:column;padding:10px 12px 4px}
 .rep-co{font-size:11.5px;font-weight:700;color:#1b6b3a;background:#eaf5ee;border-radius:8px;padding:2px 8px}
 .rep-bits{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;color:#5b6a76;margin-bottom:8px}
 .rep-phone{color:#1b6b3a;font-weight:700;text-decoration:none}
-.rep-nums{display:flex;gap:6px}
-.rep-bit{flex:1;min-width:0;background:#f7f9f8;border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center}
+.rep-nums{display:flex;flex-wrap:wrap;gap:6px}
+.rep-bit{flex:1 1 44%;min-width:0;background:#f7f9f8;border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center}
+.rep-bit:last-child{flex:1 1 100%}
+.rep-bit:last-child .rep-bit-v{display:inline}
+.rep-bit:last-child .rep-bit-tag{display:inline;margin-inline-start:6px}
 .rep-bit-l{display:block;font-size:11px;color:#5b6a76;font-weight:700}
-.rep-bit-v{display:block;font-size:13px;font-weight:800;color:#17222b;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rep-bit-v{display:block;font-size:12.5px;font-weight:800;color:#17222b;margin-top:2px;line-height:1.25;white-space:normal;word-break:break-word}
+.rep-bit-tag{display:block;font-size:10.5px;font-weight:700;margin-top:1px;opacity:.9}
 .rep-him{background:#fdf1f0;border-color:#f2d6d3}
 .rep-him .rep-bit-v{color:var(--danger)}
 .rep-me{background:#eaf5ee;border-color:#cfe6d8}

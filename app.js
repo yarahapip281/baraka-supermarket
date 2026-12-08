@@ -2809,7 +2809,7 @@ function renderDamagedList() {
     return { paid: paid, goods: goods, diff: goods - paid };
   }
 
-  function repBit(label, value, cls) {
+  function repBit(label, value, cls, tag) {
     var b = document.createElement('div');
     b.className = 'rep-bit' + (cls ? ' ' + cls : '');
     var l = document.createElement('span');
@@ -2820,6 +2820,12 @@ function renderDamagedList() {
     v.textContent = value;
     b.appendChild(l);
     b.appendChild(v);
+    if (tag) {
+      var t = document.createElement('i');
+      t.className = 'rep-bit-tag';
+      t.textContent = tag;
+      b.appendChild(t);
+    }
     return b;
   }
 
@@ -3040,8 +3046,8 @@ function renderDamagedList() {
       nums.appendChild(repBit('دفعت له', money(tot.paid)));
       nums.appendChild(repBit('بضاعة منه', money(tot.goods)));
       if (Math.abs(tot.diff) < 0.005) nums.appendChild(repBit('الباقي', 'متصافي', 'rep-zero'));
-      else if (tot.diff > 0) nums.appendChild(repBit('الباقي', money(tot.diff) + ' ليه', 'rep-him'));
-      else nums.appendChild(repBit('الباقي', money(-tot.diff) + ' عليه', 'rep-me'));
+      else if (tot.diff > 0) nums.appendChild(repBit('الباقي', money(tot.diff), 'rep-him', 'ليه'));
+      else nums.appendChild(repBit('الباقي', money(-tot.diff), 'rep-me', 'عليه'));
       li.appendChild(nums);
 
       var acts = document.createElement('div');
