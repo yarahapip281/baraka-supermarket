@@ -14,6 +14,9 @@
 
   var cart = [];
   var editingId = null;
+  /* البند: بقالة / عطارة / منظفات — الافتراضي بقالة */
+  var CAT_DEFAULT = 'بقالة';
+  var curCat = CAT_DEFAULT;
   var photoData = null;
   var damageKind = 'تالف';
   var pickedDamage = null;
@@ -920,10 +923,18 @@
     refreshPriceFromUnit();
   }
 
+  function setProductCat(c) {
+    curCat = (c === 'عطارة' || c === 'منظفات') ? c : CAT_DEFAULT;
+    Array.prototype.forEach.call(document.querySelectorAll('#pCatSeg .seg-btn'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-cat') === curCat);
+    });
+  }
+
   function resetProductForm() {
     editingId = null;
     photoData = null;
     $('pName').value = '';
+    setProductCat(CAT_DEFAULT);
     $('pPrice').value = '';
     $('pWholesale').value = '';
     $('pPriceBox').value = '';
@@ -953,6 +964,7 @@
     editingId = p.id;
     photoData = p.photo || null;
     $('pName').value = p.name || '';
+    setProductCat(p.cat || CAT_DEFAULT);
     $('pPrice').value = p.price != null ? String(p.price) : '';
     $('pWholesale').value = p.wholesale != null ? String(p.wholesale) : '';
     var counts0 = packCounts(p.perCarton, p.perBox);
@@ -1025,6 +1037,10 @@
       nm.textContent = p.name;
       var meta = document.createElement('div');
       meta.className = 'p-meta';
+      var cat = document.createElement('span');
+      cat.className = 'p-cat';
+      cat.textContent = p.cat || CAT_DEFAULT;
+      meta.appendChild(cat);
       var price = document.createElement('span');
       price.className = 'p-price';
       price.textContent = 'بيع: ' + money(p.price);
@@ -1234,6 +1250,7 @@
     var wasEditing = !!editingId;
     var record = {
       name: name,
+      cat: curCat,
       price: price,
       priceBox: numOrNull($('pPriceBox').value),
       priceCarton: numOrNull($('pPriceCarton').value),
@@ -2408,6 +2425,9 @@ function renderDamagedList() {
     /* تالف */
     Array.prototype.forEach.call(document.querySelectorAll('#kindSeg .seg-btn'), function (b) {
       b.addEventListener('click', function () { setDamageKind(b.getAttribute('data-kind')); });
+    Array.prototype.forEach.call(document.querySelectorAll('#pCatSeg .seg-btn'), function (b) {
+      b.addEventListener('click', function () { setProductCat(b.getAttribute('data-cat')); });
+    });
     });
     $('dSearch').addEventListener('input', function () {
       pickedDamage = null;

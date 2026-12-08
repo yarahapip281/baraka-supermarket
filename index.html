@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=20261208i">
+<link rel="stylesheet" href="styles.css?v=20261208j">
 </head>
 <body>
 
@@ -133,6 +133,15 @@
         <span>اسم الصنف</span>
         <input id="pName" type="text" autocomplete="off" placeholder="مثال: أرز مصري ١ كيلو">
       </label>
+
+      <div class="field">
+        <span>البند</span>
+        <div class="seg" id="pCatSeg">
+          <button type="button" class="seg-btn active" data-cat="بقالة">بقالة</button>
+          <button type="button" class="seg-btn" data-cat="عطارة">عطارة</button>
+          <button type="button" class="seg-btn" data-cat="منظفات">منظفات</button>
+        </div>
+      </div>
 
       <div class="row3">
         <label class="field">
@@ -590,6 +599,6 @@
 <script src="supabase-config.js"></script>
 <script src="auth.js?v=20261208d"></script>
 <script src="sync.js?v=20261207z"></script>
-<script src="app.js?v=20261208l"></script>
+<script src="app.js?v=20261208m"></script>
 </body>
 </html>
