@@ -2996,7 +2996,7 @@ function renderDamagedList() {
       return String(a.name || '').localeCompare(String(b.name || ''), 'ar');
     });
     if ($('rCount')) $('rCount').textContent = arr.length;
-    if ($('repEmpty')) $('repEmpty').hidden = arr.length > 0;
+    if ($('repListEmpty')) $('repListEmpty').hidden = arr.length > 0;
     arr.forEach(function (r) {
       var li = document.createElement('li');
       li.className = 'rep-card';

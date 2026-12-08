@@ -56,8 +56,19 @@
   }
 
   /* ===== المزامنة ===== */
+  /* السيرفر بيرفض البوست لو فيه نفس الـ id مرتين في نفس الطلب
+     (ON CONFLICT DO UPDATE cannot affect row a second time)،
+     فبنجمع تغييرات نفس الصف ونبعت آخر نسخة بس. */
   function rowsFor(entity, changes) {
-    return changes.filter(function (c) { return c.entity === entity; }).map(function (c) {
+    var byId = {};
+    var order = [];
+    changes.forEach(function (c) {
+      if (c.entity !== entity) return;
+      if (!byId[c.id]) { byId[c.id] = c; order.push(c.id); }
+      else if ((c.seq || 0) >= (byId[c.id].seq || 0)) byId[c.id] = c;
+    });
+    return order.map(function (id) {
+      var c = byId[id];
       return {
         id: c.id,
         shop_id: cfg.shopId,
