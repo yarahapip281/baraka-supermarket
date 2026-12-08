@@ -247,7 +247,7 @@
     var s = readSession();
     if (!s || !s.uid) return Promise.reject(new Error('مفيش دخول'));
     return freshToken().then(function (t) {
-      return api('/rest/v1/members?select=id,username,name,role,screens&id=eq.' + encodeURIComponent(s.uid), { token: t });
+      return api('/rest/v1/members?select=id,username,name,role,screens,profile_at,phone,birth_date,photo&id=eq.' + encodeURIComponent(s.uid), { token: t });
     }).then(function (rows) {
       var row = (rows && rows[0]) || null;
       if (row) {
@@ -260,7 +260,7 @@
 
   function listMembers() {
     return freshToken().then(function (t) {
-      return api('/rest/v1/members?select=id,username,name,role,screens,created_at,device_id,device_bound_at,device_label,device_exempt&order=created_at.asc', { token: t });
+      return api('/rest/v1/members?select=id,username,name,role,screens,created_at,device_id,device_bound_at,device_label,device_exempt,phone,birth_date,photo,profile_at&order=created_at.asc', { token: t });
     });
   }
 
@@ -281,6 +281,25 @@
     return freshToken().then(function (t) {
       return api('/rest/v1/rpc/delete_member', { method: 'POST', token: t, body: { target: id } });
     }).then(function () { return true; });
+  }
+
+  /* ---------- بيانات العضو: الاسم والتليفون وتاريخ الميلاد والصورة ---------- */
+  function saveProfile(d) {
+    d = d || {};
+    return freshToken().then(function (t) {
+      return api('/rest/v1/rpc/member_profile', {
+        method: 'POST', token: t,
+        body: {
+          p_name: d.name || null,
+          p_phone: d.phone || null,
+          p_birth: d.birth || null,
+          p_photo: d.photo || null
+        }
+      });
+    }).then(function (v) {
+      if (!v || v.ok === false) throw new Error('مقدرتش أحفظ البيانات — جرّب تاني');
+      return true;
+    });
   }
 
   /* هل المحل فيه حسابات؟ (بيتسأل قبل الدخول عشان زرار أول حساب يظهر مرة واحدة بس) */
@@ -371,6 +390,7 @@
     shopHasMembers: shopHasMembers,
     checkMembership: checkMembership,
     membershipWatch: membershipWatch,
+    saveProfile: saveProfile,
     changePassword: changePassword,
     signOut: signOut
   };

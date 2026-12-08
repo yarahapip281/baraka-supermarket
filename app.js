@@ -2527,6 +2527,12 @@ function renderDamagedList() {
     if (nu) nu.hidden = !isOwner();
   }
 
+  function fmtDay(d) {
+    var p = String(d || '').split('-');
+    if (p.length === 3) return p[2] + '/' + p[1] + '/' + p[0];
+    return String(d || '');
+  }
+
   function renderUsers() {
     var list = $('usersList');
     if (!list) return;
@@ -2544,14 +2550,46 @@ function renderDamagedList() {
       (rows || []).forEach(function (m) {
         var li = document.createElement('li');
         li.className = 'user-row';
+        var head = document.createElement('div');
+        head.className = 'user-head';
+        if (m.photo) {
+          var av = document.createElement('img');
+          av.className = 'user-avatar';
+          av.src = m.photo;
+          av.alt = '';
+          head.appendChild(av);
+        } else {
+          var av0 = document.createElement('div');
+          av0.className = 'user-avatar user-avatar-ph';
+          av0.textContent = String(m.name || m.username || '?').trim().charAt(0);
+          head.appendChild(av0);
+        }
+        var main = document.createElement('div');
+        main.className = 'user-main';
         var n = document.createElement('div');
         n.className = 'user-name';
         n.textContent = m.name || m.username;
         var sub = document.createElement('div');
         sub.className = 'user-sub';
         sub.textContent = '@' + m.username;
-        li.appendChild(n);
-        li.appendChild(sub);
+        main.appendChild(n);
+        main.appendChild(sub);
+        head.appendChild(main);
+        li.appendChild(head);
+        if (m.phone || m.birth_date) {
+          var info = document.createElement('div');
+          info.className = 'user-info';
+          var bits = [];
+          if (m.phone) bits.push('تليفون: ' + m.phone);
+          if (m.birth_date) bits.push('ميلاد: ' + fmtDay(m.birth_date));
+          info.textContent = bits.join('  ·  ');
+          li.appendChild(info);
+        } else {
+          var none = document.createElement('div');
+          none.className = 'user-info user-info-none';
+          none.textContent = 'لسه مكمّلش بياناته';
+          li.appendChild(none);
+        }
         var perm = document.createElement('div');
         perm.className = 'user-perm';
         var names = { sale: 'البيع', products: 'الأصناف', stock: 'المخزون', damaged: 'تالف', reports: 'المبيعات', users: 'المستخدمين' };
@@ -2741,6 +2779,20 @@ function renderDamagedList() {
       closeMenu();
       AUTH.signOut().then(function () { location.reload(); });
     });
+    var pff = $('profileForm');
+    if (pff) pff.addEventListener('submit', saveProfileForm);
+    var pfPick = function () { if ($('pfFile')) $('pfFile').click(); };
+    if ($('pfPick')) $('pfPick').addEventListener('click', pfPick);
+    if ($('pfPhotoBox')) $('pfPhotoBox').addEventListener('click', pfPick);
+    if ($('pfFile')) $('pfFile').addEventListener('change', function () {
+      var f = $('pfFile').files && $('pfFile').files[0];
+      if (!f) return;
+      shrinkPhoto(f).then(function (d) { PF_PHOTO = d; paintPhoto(); authErr('pfErr', ''); })
+        .catch(function () { authErr('pfErr', 'مقدرتش أقرا الصورة — جرّب صورة تانية'); });
+    });
+    if ($('pfOut')) $('pfOut').addEventListener('click', function () {
+      AUTH.signOut().then(function () { location.reload(); });
+    });
     var ut = $('btnUsersTop');
     if (ut) ut.addEventListener('click', function () { closeMenu(); showView('users'); });
     var cup = $('btnChangeUsersPin');
@@ -2762,17 +2814,104 @@ function renderDamagedList() {
     });
   }
 
+  /* ===== بيانات العضو: صورة + اسم + تليفون + تاريخ ميلاد ===== */
+  var PF_PHOTO = '';
+  var PF_WATCHED = false;
+
+  function showProfile(row) {
+    hideAuth();
+    var sc = $('profileScreen');
+    if (!sc) { startApp(); return; }
+    if ($('pfName')) $('pfName').value = (row && row.name) || '';
+    if ($('pfPhone')) $('pfPhone').value = (row && row.phone) || '';
+    if ($('pfBirth')) $('pfBirth').value = (row && row.birth_date) || '';
+    PF_PHOTO = (row && row.photo) || '';
+    paintPhoto();
+    authErr('pfErr', '');
+    sc.hidden = false;
+    if ($('pfName')) $('pfName').focus();
+  }
+  function hideProfile() { var s = $('profileScreen'); if (s) s.hidden = true; }
+
+  function paintPhoto() {
+    var img = $('pfPhotoImg'), ph = $('pfPhotoPh'), hint = $('pfPhotoHint');
+    if (!img) return;
+    if (PF_PHOTO) {
+      img.src = PF_PHOTO; img.hidden = false;
+      if (ph) ph.hidden = true;
+      if (hint) hint.textContent = 'دوس على الصورة تغيّرها';
+    } else {
+      img.removeAttribute('src'); img.hidden = true;
+      if (ph) ph.hidden = false;
+      if (hint) hint.textContent = 'دوس هنا واختار صورة من الكاميرا أو المعرض';
+    }
+  }
+
+  /* بنصغّر الصورة لـ 480 بكسل ونحوّلها JPEG عشان تتحفظ على الحساب من غير ما تتقل */
+  function shrinkPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var max = 480;
+          var w = im.width || max, h = im.height || max;
+          var k = Math.min(1, max / Math.max(w, h));
+          w = Math.round(w * k) || max; h = Math.round(h * k) || max;
+          var c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          var g = c.getContext('2d');
+          g.drawImage(im, 0, 0, w, h);
+          try { resolve(c.toDataURL('image/jpeg', 0.72)); } catch (e) { reject(e); }
+        };
+        im.onerror = function () { reject(new Error('photo')); };
+        im.src = String(fr.result || '');
+      };
+      fr.onerror = function () { reject(new Error('photo')); };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function saveProfileForm(e) {
+    if (e) e.preventDefault();
+    var name = (($('pfName') && $('pfName').value) || '').trim();
+    var phone = (($('pfPhone') && $('pfPhone').value) || '').trim();
+    var birth = (($('pfBirth') && $('pfBirth').value) || '').trim();
+    authErr('pfErr', '');
+    if (!name) { authErr('pfErr', 'اكتب اسمك'); return; }
+    if (!/^[0-9+][0-9\s-]{7,14}$/.test(phone)) { authErr('pfErr', 'اكتب رقم تليفون صح'); return; }
+    if (!birth) { authErr('pfErr', 'اختار تاريخ الميلاد'); return; }
+    busy($('pfSave'), true, 'بيحفظ...');
+    AUTH.saveProfile({ name: name, phone: phone, birth: birth, photo: PF_PHOTO }).then(function () {
+      busy($('pfSave'), false, 'حفظ');
+      hideProfile();
+      toast('اتحفظت بياناتك');
+      startApp();
+    }).catch(function (err) {
+      busy($('pfSave'), false, 'حفظ');
+      authErr('pfErr', (err && err.message) ? err.message : 'مقدرتش أحفظ — اتأكد من النت');
+    });
+  }
+
+  function startApp() {
+    hideAuth();
+    hideProfile();
+    init();
+    if (!isOwner()) { var nu = $('navUsers'); if (nu) nu.hidden = true; }
+    applyScreens();
+    if (!PF_WATCHED) {
+      PF_WATCHED = true;
+      setInterval(function () { if (!document.hidden) guardDevice(); }, 300000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) guardDevice(); });
+    }
+    guardDevice();
+  }
+
   function boot() {
     try { window.BarakaAuth && window.BarakaAuth.membershipWatch && window.BarakaAuth.membershipWatch(); } catch (e) {}
     bindAuth();
     var s = (AUTH && AUTH.session) ? AUTH.session() : null;
     if (!s || !s.token) { showAuth(); return; }
-    hideAuth();
-    init();
-    if (!isOwner()) { var nu = $('navUsers'); if (nu) nu.hidden = true; }
-    guardDevice();
-    setInterval(function () { if (!document.hidden) guardDevice(); }, 300000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) guardDevice(); });
     AUTH.me().then(function (row) {
       /* مفيش صف في members = الحساب مش تابع للمحل: نخرج بدل ما نفتح له البرنامج */
       if (!row) {
@@ -2780,13 +2919,14 @@ function renderDamagedList() {
         AUTH.signOut().then(function () { location.reload(); });
         return;
       }
-      if (row) {
-        MY_ROLE = row.role || 'owner';
-        if (MY_ROLE === 'owner') MY_SCREENS = ALL_SCREENS;
-        else MY_SCREENS = (row.screens && row.screens.length) ? row.screens : ALL_SCREENS;
-      }
-      applyScreens();
-    }).catch(function () {});
+      MY_ROLE = row.role || 'owner';
+      if (MY_ROLE === 'owner') MY_SCREENS = ALL_SCREENS;
+      else MY_SCREENS = (row.screens && row.screens.length) ? row.screens : ALL_SCREENS;
+      /* أول دخول للحساب: نطلب منه بياناته قبل ما البرنامج يفتح */
+      /* الفورم للعضو الجديد بس (مش صاحب المحل) */
+      if (!row.profile_at && (row.role || '') !== 'owner') { showProfile(row); return; }
+      startApp();
+    }).catch(function () { startApp(); });
   }
 
   function init() {
